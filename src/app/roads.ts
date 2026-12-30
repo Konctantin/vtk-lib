@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
-import { vtk } from './schema/vtk-schema';
+import { vtk, vtkMaxLength, vtkRequired } from './schema/vtk-schema';
 import { Catalog, CatalogConfig } from './catalog/catalog';
 import { BaseCatalogEditComponent, VtkCatalogEditComponent } from './catalog/edit';
 import { VtkInputComponent } from './controls/input';
@@ -32,6 +32,10 @@ export const ROAD_CATALOG_CONFIG: CatalogConfig<Road> = {
   schema: roadSchema,
   create: () => ({ id: '', name: '' }),
   editComponent: VtkRoadEditComponent,
+  onApplyValidators: (form) => {
+    vtkMaxLength(form.id, 10);
+    vtkRequired(form.name);
+  },
   localSeed: [
     { id: 'М-1', name: 'Беларусь' },
     { id: 'М-2', name: 'Крым' },
