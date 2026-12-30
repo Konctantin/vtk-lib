@@ -1,0 +1,181 @@
+<div class="d-flex gap-2 mb-2">
+  <input
+    type="search"
+    class="form-control"
+    aria-label="Поиск по всем колонкам"
+    placeholder="Поиск по всем колонкам"
+    #search
+    [value]="filterText()"
+    (input)="filter(search.value)"
+  />
+  @if (multi()) {
+    <button
+      type="button"
+      class="btn btn-outline-dark text-nowrap"
+      [disabled]="firstVisibleSelection() < 0"
+      (click)="scrollToFirstSelected()"
+      aria-label="К выбранному"
+    >
+      <i class="bi bi-arrow-down-up" aria-hidden="true"></i
+      ><span class="d-none d-sm-inline ms-2">К выбранному</span>
+    </button>
+  }
+</div>
+<div
+  role="table"
+  [attr.aria-label]="label()"
+  [attr.aria-rowcount]="processedData().length + layout().levels.length"
+  class="border rounded overflow-hidden small"
+  [style.--tracks]="tracks()"
+>
+  <div role="rowgroup" class="overflow-hidden bg-body-tertiary" #header>
+    <div class="tracks">
+      @for (level of layout().levels; track $index; let depth = $index) {
+        <div role="row" class="header-row" [attr.aria-rowindex]="depth + 1">
+          @if (depth === 0 && multi()) {
+            <div
+              role="columnheader"
+              class="border-end border-bottom d-flex align-items-center justify-content-center"
+              [style.grid-row]="'1 / span ' + layout().levels.length"
+              [attr.aria-rowspan]="layout().levels.length"
+            >
+              <input
+                #all
+                type="checkbox"
+                aria-label="Выбрать все найденные записи"
+                class="form-check-input m-0"
+                [disabled]="!processedData().length"
+                [checked]="count() > 0 && count() === processedData().length"
+                [indeterminate]="count() > 0 && count() < processedData().length"
+                (change)="toggleAll(all.checked)"
+              />
+            </div>
+          }
+          @for (cell of level; track cell.start) {
+            @let col = cell.column;
+            @let span = col ? layout().levels.length - depth : 1;
+            @let direction = col && sort().columnName === col.fieldName ? sort().direction : null;
+            <div
+              #heading
+              role="columnheader"
+              class="position-relative d-flex align-items-center justify-content-center border-bottom border-end fw-semibold"
+              [style.grid-column]="cell.start + (multi() ? 2 : 1) + ' / span ' + cell.span"
+              [style.grid-row]="depth + 1 + ' / span ' + span"
+              [attr.aria-colspan]="cell.span"
+              [attr.aria-rowspan]="span"
+              [attr.aria-sort]="
+                direction ? (direction === 'asc' ? 'ascending' : 'descending') : null
+              "
+            >
+              @if (col && !col.template) {
+                <button
+                  type="button"
+                  class="btn btn-sm w-100 text-truncate text-start py-2 pe-3 fw-semibold"
+                  [title]="cell.header"
+                  (click)="toggleSort(col.fieldName)"
+                >
+                  {{ cell.header }}
+                  <span aria-hidden="true">{{
+                    direction === 'asc' ? '↑' : direction === 'desc' ? '↓' : '↕'
+                  }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="resizer"
+                  [attr.aria-label]="'Изменить ширину: ' + cell.header"
+                  cdkDrag
+                  cdkDragLockAxis="x"
+                  (cdkDragEnded)="endResize($event, col.fieldName, heading)"
+                  (keydown.arrowleft)="$event.preventDefault(); resize(col.fieldName, heading, -10)"
+                  (keydown.arrowright)="$event.preventDefault(); resize(col.fieldName, heading, 10)"
+                ></button>
+              } @else {
+                <span class="text-truncate p-2">{{ cell.header }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+  <cdk-virtual-scroll-viewport
+    #body
+    [itemSize]="rowHeight"
+    [style.height]="height()"
+    role="rowgroup"
+    [attr.tabindex]="processedData().length ? 0 : null"
+    aria-label="Записи"
+    (keydown)="navigate($event)"
+    (scroll)="syncScroll(body.elementRef.nativeElement)"
+  >
+    <div
+      *cdkVirtualFor="let row of processedData(); index as i; trackBy: track"
+      class="tracks border-bottom"
+      role="row"
+      [attr.aria-rowindex]="i + layout().levels.length + 1"
+      [style.height.px]="rowHeight"
+      [class.bg-primary-subtle]="chosen(row)"
+      [class.focused]="focused() === i"
+      (click)="focused.set(i); choose(row)"
+    >
+      @if (multi()) {
+        <div role="cell" class="d-flex justify-content-center align-items-center border-end">
+          <input
+            type="checkbox"
+            [attr.aria-label]="'Выбрать строку ' + (i + 1)"
+            class="form-check-input m-0"
+            [checked]="chosen(row)"
+            (click)="$event.stopPropagation()"
+            (change)="choose(row)"
+          />
+        </div>
+      }
+      @for (col of layout().columns; track col.fieldName) {
+        @let value = cell(row, col.fieldName);
+        <div
+          role="cell"
+          class="d-flex align-items-center overflow-hidden px-2 border-end"
+          [style.text-align]="col.align ?? 'left'"
+        >
+          @if (col.template) {
+            <div class="w-100" (click)="$event.stopPropagation()">
+              <ng-container
+                [ngTemplateOutlet]="col.template"
+                [ngTemplateOutletContext]="{ $implicit: row }"
+              />
+            </div>
+          } @else if (actionField() === col.fieldName) {
+            <button
+              type="button"
+              class="btn btn-link w-100 text-start text-truncate px-0"
+              [attr.aria-pressed]="selectionMode() === 'none' ? null : chosen(row)"
+              [title]="value ?? ''"
+            >
+              <ng-container [ngTemplateOutlet]="highlight" />
+            </button>
+          } @else {
+            <span
+              class="w-100"
+              [class.text-truncate]="!col.wordWrap"
+              [class.text-break]="col.wordWrap"
+              [title]="value ?? ''"
+              ><ng-container [ngTemplateOutlet]="highlight"
+            /></span>
+          }
+          <ng-template #highlight>
+            @for (part of value | filterHighlight: query(); track $index) {
+              @if ($odd) {
+                <mark class="p-0">{{ part }}</mark>
+              } @else {
+                {{ part }}
+              }
+            }
+          </ng-template>
+        </div>
+      }
+    </div>
+  </cdk-virtual-scroll-viewport>
+</div>
+@if (!processedData().length) {
+  <p role="status" class="text-center my-3">{{ query() ? 'Ничего не найдено' : 'Нет записей' }}</p>
+}

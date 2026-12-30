@@ -18,7 +18,7 @@ import {
 } from '@angular/core';
 import { BaseControl, VtkFieldComponent } from './base-control';
 import { Catalog, CatalogItem } from '../catalog/catalog';
-import { CatalogTable } from '../catalog/table';
+import { VTK_TABLE } from './vtk-table/vtk-table';
 
 type Key = CatalogItem['id'];
 type Selection = Key | Key[] | null;
@@ -48,7 +48,7 @@ class PickerDialog {
     CdkTrapFocus,
     NgTemplateOutlet,
     NgComponentOutlet,
-    CatalogTable,
+    VTK_TABLE,
   ],
   template: `
     <vtk-field [control]="this">
@@ -98,14 +98,35 @@ class PickerDialog {
         <div class="card-body">
           @if (catalog()?.config.selectComponent; as custom) {
             <ng-container *ngComponentOutlet="custom; inputs: { selection: selection() }" />
+          } @else if (catalog()?.data.error()) {
+            <div role="alert" class="alert alert-danger">
+              Не удалось загрузить данные.
+              <button type="button" class="btn btn-link" (click)="catalog()?.reload()">
+                Повторить
+              </button>
+            </div>
+          } @else if (catalog()?.data.isLoading()) {
+            <p role="status">Загрузка…</p>
           } @else {
-            <vtk-catalog-table
-              [catalog]="catalog()"
-              [items]="rows()"
+            <vtk-table
               [label]="label()"
-              [selected]="selected"
-              (activate)="toggle($event)"
-            />
+              [data]="rows()"
+              [valueField]="keyField()"
+              [actionField]="textField()"
+              [selectionMode]="multiply() ? 'multiple' : 'single'"
+              maxHeight="38dvh"
+              [selected]="selectedRows()"
+              (selectedChange)="updateSelection($event)"
+            >
+              @if (keyField() !== textField()) {
+                <vtk-table-column [fieldName]="keyField()" header="Код" width="minmax(74px,1fr)" />
+              }
+              <vtk-table-column
+                [fieldName]="textField()"
+                header="Наименование"
+                width="minmax(140px,3fr)"
+              />
+            </vtk-table>
           }
         </div>
         <footer class="card-footer d-flex flex-wrap gap-2 p-2">
@@ -175,16 +196,28 @@ export class VtkSelectComponent<T extends CatalogItem> extends BaseControl<Selec
     return Array.isArray(value) ? value : value === null ? [] : [value];
   });
 
-  private readonly labels = computed(
-    () => new Map(this.rows().map((row) => [this.key(row), row[this.displayField()]])),
-  );
   readonly caption = computed(() => {
     if (!this.keys().length) return 'Выберите…';
-    const labels = this.labels();
+    const rows = this.byKey();
     return this.keys()
-      .map((key) => labels.get(key) ?? key)
+      .map((key) => rows.get(key)?.[this.displayField()] ?? key)
       .join(', ');
   });
+
+  protected readonly keyField = computed(() => String(this.valueField()));
+  protected readonly textField = computed(() => String(this.displayField()));
+  private readonly byKey = computed(() => new Map(this.rows().map((row) => [this.key(row), row])));
+  protected readonly selectedRows = computed(() =>
+    this.draft().flatMap((key) => {
+      const row = this.byKey().get(key);
+      return row ? [row] : [];
+    }),
+  );
+  protected updateSelection(rows: T[]) {
+    const keys = rows.map((row) => this.key(row));
+    if (this.multiply()) this.draft.set(keys);
+    else this.commit(keys);
+  }
 
   readonly selected = (row: T) => this.draft().includes(this.key(row));
   readonly toggle = (row: T) => {

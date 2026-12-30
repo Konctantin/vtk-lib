@@ -1,0 +1,37 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.tracks {
+  display: grid;
+  grid-template-columns: var(--tracks);
+}
+.header-row {
+  display: contents;
+}
+.resizer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+  &:is(:hover, :focus-visible, .cdk-drag-dragging) {
+    background: var(--bs-primary);
+  }
+}
+[role='row'].tracks {
+  cursor: pointer;
+}
+[role='row'].tracks:hover {
+  background: var(--bs-tertiary-bg);
+}
+cdk-virtual-scroll-viewport:focus {
+  outline: none;
+}
+cdk-virtual-scroll-viewport:focus .focused {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+}
