@@ -66,3 +66,32 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 1. **Follow Existing Patterns**: Before creating new files, inspect existing features in `src/app/` to match naming conventions, folder structure, and UI patterns.
 2. **Keep Changes Focused**: Modify only the files relevant to the requested task.
 3. **Mandatory Verification**: After making changes, ALWAYS run `npm run build` (or `npx ng build`) to verify there are no TypeScript or template compilation errors before finishing the task.
+
+## Работа с контекстом
+
+- Если место правки известно, открывайте нужный фрагмент. Перед изменением сверяйтесь с исходником, после запускайте тесты и обязательную сборку.
+- Для списка файлов с совпадениями используйте `rg -l`, для числа совпавших строк в каждом файле используйте `rg -c`. Большие логи анализируйте локально. В чат возвращайте итог и ошибки.
+- Работайте с файлами проекта. Без прямой просьбы пользователя не подключайте MCP-серверы и не вызывайте их инструменты. Если нужны внешние данные, объясните, чего не хватает, и спросите пользователя.
+- Оставляйте в `AGENTS.md` общие правила. Записывайте решения по проекту в `PROJECT_MEMORY.md` только с согласия пользователя.
+- Для каждой задачи ведите `work/tasks/ID.md`, заменяя ID номером или именем задачи. Кратко фиксируйте, что сделано, что проверено и что осталось. При продолжении сверяйте записи с исходниками.
+- Используйте `hits` для номеров строк, `notes` для поиска по одному Markdown-файлу, `refs` для статических ссылок TypeScript. Подключайте локальный TypeScript только в доверенном проекте с `tsconfig.json`. Проверяйте шаблоны Angular отдельно.
+
+### Проверенные команды из корня проекта (PowerShell)
+
+```powershell
+rg --version
+rg -l 'VtkTableComponent' src/app
+rg -c 'VtkTableComponent' src/app
+node project-search.cjs hits . src/app VtkTableComponent
+node project-search.cjs notes . src/app/controls/vtk-table/README.md "редактируемые ячейки"
+node project-search.cjs refs . src/app/controls/vtk-table/vtk-table.ts VtkTableComponent
+npm test -- --watch=false
+npm run build
+```
+
+Подсчёт токенов файла в локальном окружении Python
+
+```powershell
+$env:TIKTOKEN_CACHE_DIR = "$PWD\.venv\tiktoken-cache"
+.\.venv\Scripts\python.exe -c "import pathlib, tiktoken; enc = tiktoken.get_encoding('o200k_base'); print(len(enc.encode(pathlib.Path('AGENTS.md').read_text(encoding='utf-8'), disallowed_special=())))"
+```
