@@ -1,19 +1,39 @@
 <header class="border-bottom">
-  <nav class="container nav nav-tabs border-0 pt-3" aria-label="Разделы приложения">
-    <a
-      class="nav-link"
-      routerLink="/controls"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      >Поля ввода</a
-    >
-    <a
-      class="nav-link"
-      routerLink="/catalogs"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      >Справочники</a
-    >
-  </nav>
+  <div
+    class="container d-flex flex-column-reverse flex-md-row justify-content-between align-items-center gap-2 pt-2"
+  >
+    <nav class="nav nav-tabs border-0" aria-label="Разделы приложения">
+      <a
+        class="nav-link"
+        routerLink="/controls"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >Поля ввода</a
+      >
+      <a
+        class="nav-link"
+        routerLink="/catalogs"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >Справочники</a
+      >
+    </nav>
+    <div class="btn-group btn-group-sm mb-md-2" role="group" aria-label="Тема оформления">
+      @for (option of themes; track option.value) {
+        <input
+          class="btn-check"
+          type="radio"
+          name="theme"
+          [id]="'theme-' + option.value"
+          [value]="option.value"
+          [checked]="theme() === option.value"
+          (change)="selectTheme(option.value)"
+        />
+        <label class="btn btn-outline-dark" [for]="'theme-' + option.value">
+          <i class="bi me-1" [class]="option.icon" aria-hidden="true"></i>{{ option.label }}
+        </label>
+      }
+    </div>
+  </div>
 </header>
 <router-outlet />
