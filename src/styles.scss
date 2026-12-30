@@ -1,1 +1,24 @@
-/* You can add global styles to this file, and also import other style files */
+@use 'bootstrap/scss/bootstrap' with (
+  $container-max-widths: (
+    sm: 540px,
+    md: 720px,
+    lg: 960px,
+  ),
+  $grid-breakpoints: (
+    xs: 0,
+    sm: 576px,
+    md: 768px,
+    lg: 992px,
+  ),
+  $enable-validation-icons: false,
+  $grid-row-columns: 0,
+  $enable-dark-mode: false,
+  $theme-colors: (
+    'primary': #0d6efd,
+    'secondary': #6c757d,
+    'danger': #dc3545,
+    'dark': #212529,
+  )
+);
+
+@import '@angular/cdk/overlay-prebuilt.css';

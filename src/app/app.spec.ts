@@ -1,23 +1,96 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { routes } from './app.routes';
+import { Catalog } from './catalog/catalog';
+import { ROAD_CATALOG_CONFIG, Road, roadSchema, VtkRoadEditComponent } from './roads';
 
-describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    }).compileComponents();
+describe('Справочники', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  it('передаёт max из схемы Zod в поле редактора', () => {
+    const schema = roadSchema.extend({ name: roadSchema.shape.name.max(12) });
+    const catalog = { config: { ...ROAD_CATALOG_CONFIG, schema }, busy: () => false };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: DIALOG_DATA, useValue: { catalog } },
+        { provide: DialogRef, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(VtkRoadEditComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelectorAll('input')[1].maxLength).toBe(12);
   });
 
-  it('should render title', async () => {
+  it('по умолчанию открывает примеры и отмечает вкладку', async () => {
     const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, vtk-lib-01');
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('nav [aria-current="page"]')?.textContent).toContain('Поля ввода');
+    expect(root.querySelectorAll('vtk-date')).toHaveLength(2);
+  });
+
+  it('открывает список и оба варианта выбора', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/catalogs');
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('h2')?.textContent).toContain('Дороги');
+    expect(root.querySelectorAll('vtk-select')).toHaveLength(2);
+  });
+
+  it('проверяет данные, сохраняет изменения и удаляет запись', async () => {
+    const apiEndpoint = 'test/roads';
+    const catalog = TestBed.runInInjectionContext(
+      () => new Catalog({ ...ROAD_CATALOG_CONFIG, apiEndpoint, localSeed: [] }),
+    );
+    const row = { id: '01', name: 'Дорога' };
+    try {
+      await expect(catalog.save({ ...row, name: '  ' })).rejects.toThrow();
+      await catalog.save(row);
+      await expect(catalog.save(row)).rejects.toThrow('Такой код уже существует');
+      const updated = { ...row, name: 'Новое имя' };
+      await catalog.save(updated, row);
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(catalog.rows()).toEqual([updated]);
+      await catalog.remove(updated);
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(catalog.rows()).toEqual([]);
+    } finally {
+      localStorage.removeItem(apiEndpoint);
+    }
+  });
+
+  it('отправляет PUT на адрес исходной записи и перечитывает список', async () => {
+    const catalog = TestBed.runInInjectionContext(
+      () => new Catalog<Road>({ ...ROAD_CATALOG_CONFIG, localSeed: undefined }),
+    );
+    const http = TestBed.inject(HttpTestingController);
+    const row = { id: 'A/B', name: 'Дорога' };
+    const url = catalog.config.apiEndpoint;
+    TestBed.tick();
+    http.expectOne(url).flush([row]);
+    const updated = { ...row, id: 'C' };
+    const saving = catalog.save(updated, row);
+    const req = http.expectOne({ method: 'PUT', url: url + '/A%2FB' });
+    expect(req.request.body).toEqual(updated);
+    req.flush(null);
+    await saving;
+    TestBed.tick();
+    http.expectOne(url).flush([updated]);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(catalog.rows()).toEqual([updated]);
+    http.verify();
   });
 });

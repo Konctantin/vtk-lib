@@ -1,0 +1,89 @@
+import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
+import { z } from 'zod';
+import { Catalog, CatalogConfig } from './catalog/catalog';
+import { BaseCatalogEditComponent, VtkCatalogEditComponent } from './catalog/edit';
+import { VtkInputComponent } from './controls/input';
+import { VtkCatalogListComponent } from './catalog/list';
+import { VtkSelectComponent } from './controls/select';
+
+export const roadSchema = z.object({
+  id: z.string().trim().min(1, 'Укажите код'),
+  name: z.string().trim().min(1, 'Укажите наименование'),
+});
+export type Road = z.infer<typeof roadSchema>;
+
+@Component({
+  selector: 'vtk-road-edit',
+  imports: [VtkCatalogEditComponent, VtkInputComponent, FormField],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <vtk-catalog-edit [editor]="this">
+      <vtk-input class="mb-3" label="Код" [formField]="form.id" />
+      <vtk-input label="Наименование" [formField]="form.name" />
+    </vtk-catalog-edit>
+  `,
+})
+export class VtkRoadEditComponent extends BaseCatalogEditComponent<Road> {}
+
+export const ROAD_CATALOG_CONFIG: CatalogConfig<Road> = {
+  title: 'Дороги',
+  apiEndpoint: 'api/catalogs/road',
+  schema: roadSchema,
+  create: () => ({ id: '', name: '' }),
+  editComponent: VtkRoadEditComponent,
+  localSeed: [
+    { id: 'М-1', name: 'Беларусь' },
+    { id: 'М-2', name: 'Крым' },
+    { id: 'М-3', name: 'Украина' },
+    { id: 'М-4', name: 'Дон' },
+    { id: 'М-5', name: 'Урал' },
+    { id: 'М-7', name: 'Волга' },
+    { id: 'М-8', name: 'Холмогоры' },
+    { id: 'М-10', name: 'Россия' },
+    { id: 'М-11', name: 'Нева' },
+    { id: 'М-12', name: 'Восток' },
+  ],
+};
+
+@Injectable({ providedIn: 'root' })
+export class Catalogs {
+  readonly roads = new Catalog(ROAD_CATALOG_CONFIG);
+}
+
+@Component({
+  imports: [VtkCatalogListComponent, VtkSelectComponent, FormField],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="row g-4">
+      <div class="col-lg-8"><vtk-catalog-list [catalog]="catalogs.roads" /></div>
+      <div class="col-lg-4">
+        <section class="card card-body gap-3">
+          <h2 class="h5 mb-0">Выбор из справочника</h2>
+          <vtk-select
+            label="Дорога"
+            [formField]="form.road_id"
+            [items]="catalogs.roads"
+            selectMode="dialog"
+            [multiply]="false"
+            valueField="id"
+            displayField="name"
+          />
+          <vtk-select
+            label="Несколько дорог"
+            [formField]="form.road_ids"
+            [items]="catalogs.roads"
+            selectMode="dropdown"
+            [multiply]="true"
+          />
+        </section>
+      </div>
+    </div>
+  `,
+})
+export class RoadsPage {
+  readonly catalogs = inject(Catalogs);
+  readonly form = form(
+    signal<{ road_id: string | null; road_ids: string[] }>({ road_id: null, road_ids: [] }),
+  );
+}

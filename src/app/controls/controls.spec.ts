@@ -1,0 +1,105 @@
+import { TestBed } from '@angular/core/testing';
+import { formatDateMask, parseDateMask, DEFAULT_STORAGE_MASK } from './date-mask';
+import { ControlsExample } from './examples';
+describe('Поля ввода', () => {
+  function setup() {
+    const fixture = TestBed.createComponent(ControlsExample);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const root: HTMLElement = fixture.nativeElement;
+    const enter = (selector: string, text: string) => {
+      const input = root.querySelector<HTMLInputElement>(selector + ' input')!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return input;
+    };
+    return { component, root, enter, fixture };
+  }
+  it('выводит ошибку при вводе и связывает её с полем', () => {
+    const { enter, root } = setup();
+    enter('vtk-input', 'Название');
+    const input = enter('vtk-input', '');
+    const error = root.querySelector('vtk-input [role=alert]');
+    expect(error?.textContent).toContain('Укажите название');
+    expect(input.getAttribute('aria-describedby')).toBe(error?.id);
+    enter('vtk-input', 'Новое');
+    expect(root.querySelector('vtk-input [role=alert]')).toBeNull();
+  });
+  it('ограничивает ввод и вставку по правилам формы', () => {
+    const { enter, component } = setup();
+    const name = enter('vtk-input', 'я'.repeat(40));
+    expect(name.maxLength).toBe(30);
+    expect(name.value).toBe('я'.repeat(30));
+    expect(component.data().name).toBe(name.value);
+    enter('vtk-numeric', '99,5');
+    expect(enter('vtk-numeric', '100,01').value).toBe('99,5');
+    expect(component.data().amount).toBe(99.5);
+  });
+
+  it('обновляет логическое значение по нажатию на текст', () => {
+    const { root, component, fixture } = setup();
+    const label = root.querySelector('vtk-checkbox label') as HTMLLabelElement;
+    label.click();
+    fixture.detectChanges();
+    expect(component.data().confirmed).toBe(true);
+    label.click();
+    fixture.detectChanges();
+    expect(component.data().confirmed).toBe(false);
+    expect(root.querySelector('vtk-checkbox [role=alert]')?.textContent).toContain(
+      'Подтвердите выбор',
+    );
+  });
+  it('поддерживает дроби, ограничивает точность и диапазон', () => {
+    const { enter, component } = setup();
+    for (const [text, expected] of [
+      ['-10', -10],
+      ['1,25', 1.25],
+      ['2.5', 2.5],
+      ['100', 100],
+    ] as const) {
+      enter('vtk-numeric', text);
+      expect(component.data().amount).toBe(expected);
+      expect(component.fields.amount().valid()).toBe(true);
+    }
+    for (const text of ['-11', '0,123', 'e']) {
+      enter('vtk-numeric', text);
+      expect(component.fields.amount().invalid()).toBe(true);
+      expect(component.data().amount).toBe(100);
+    }
+    enter('vtk-numeric', '');
+    expect(component.data().amount).toBeNull();
+    expect(component.fields.amount().valid()).toBe(true);
+  });
+  it('проверяет дни месяца и сохраняет исходное время', () => {
+    const { enter, component, root } = setup();
+    expect(root.querySelector<HTMLInputElement>('vtk-date input')?.value).toBe('30.12.2026');
+    enter('vtk-date', 'abc');
+    expect(component.fields.date().invalid()).toBe(true);
+    expect(component.data().date).toBe('2026-12-30T14:05:09');
+    enter('vtk-date', '29022025');
+    expect(component.fields.date().invalid()).toBe(true);
+    const input = enter('vtk-date', '29022024');
+    expect(input.value).toBe('29.02.2024');
+    expect(component.fields.date().valid()).toBe(true);
+    expect(component.data().date).toBe('2024-02-29T14:05:09');
+    enter('vtk-date', '');
+    expect(component.data().date).toBeNull();
+  });
+  it('переводит локальное время в UTC и читает смещение', () => {
+    const { component, enter } = setup();
+    enter('vtk-date[label="Местное время"]', '30122026140509');
+    expect(component.data().time).toBe(
+      new Date(2026, 11, 30, 14, 5, 9).toISOString().replace('.000Z', 'Z'),
+    );
+    const day = parseDateMask('2026-12-30T00:30:00+03:00', DEFAULT_STORAGE_MASK, undefined, true);
+    expect(day?.toISOString()).toBe('2026-12-29T21:30:00.000Z');
+    expect(formatDateMask(day!, 'dd/MM/yyyy HH:mm', true)).toBe('29/12/2026 21:30');
+  });
+  it('находит подпись по значению в обычном списке', () => {
+    const { component, fixture, root } = setup();
+    component.fields.type().value.set(2);
+    fixture.detectChanges();
+    expect(root.querySelector('vtk-select button')?.textContent).toContain('Второй');
+  });
+});
