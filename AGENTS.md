@@ -53,3 +53,16 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Design services around a single responsibility
 - Use the `providedIn: 'root'` option for singleton services
 - Use the `inject()` function instead of constructor injection
+
+## Styling & UI Guidelines (Bootstrap + @angular/cdk)
+
+- **Bootstrap CSS Only**: Use Bootstrap 5 utility classes, grid system (`container`, `row`, `col-*`), and component styles (`btn`, `card`, `form-control`, `table`, `badge`) for layout and appearance.
+- **No Bootstrap JS**: NEVER import or rely on Bootstrap's imperative JavaScript (`bootstrap.js` / `data-bs-*` attributes for dropdowns, modals, or tooltips).
+- **Interactive UI via @angular/cdk**: Implement all interactive behaviors (modals/dialogs, dropdowns, tooltips, popovers, drag-and-drop, virtual scrolling, keyboard navigation) using `@angular/cdk` (`@angular/cdk/dialog`, `@angular/cdk/overlay`, `@angular/cdk/menu`, `@angular/cdk/drag-drop`, `@angular/cdk/a11y`) styled with Bootstrap classes.
+- **Minimize Custom SCSS**: Prefer Bootstrap utility classes and CSS variables (`--bs-*`) over writing custom SCSS rules. Only write custom SCSS when Bootstrap utilities cannot achieve the required design.
+
+## Agent Workflow & Verification
+
+1. **Follow Existing Patterns**: Before creating new files, inspect existing features in `src/app/` to match naming conventions, folder structure, and UI patterns.
+2. **Keep Changes Focused**: Modify only the files relevant to the requested task.
+3. **Mandatory Verification**: After making changes, ALWAYS run `npm run build` (or `npx ng build`) to verify there are no TypeScript or template compilation errors before finishing the task.
