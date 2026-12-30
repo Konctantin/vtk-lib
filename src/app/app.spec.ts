@@ -64,7 +64,16 @@ describe('Справочники', () => {
       enter('  УРАЛ ');
       await vi.advanceTimersByTimeAsync(499);
       expect(fields.name().pending()).toBe(true);
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      const name = root.querySelectorAll('input')[1];
+      const status = root.querySelectorAll('[role="status"]')[1];
+      expect(status.textContent).toContain('Идёт проверка…');
+      expect(name.getAttribute('aria-describedby')).toBe(status.id);
       await vi.advanceTimersByTimeAsync(1);
+      fixture.detectChanges();
+      expect(status.textContent?.trim()).toBe('');
+      expect(name.getAttribute('aria-describedby')).not.toBe(status.id);
       expect(fields.name().errors()[0]?.kind).toBe('duplicateName');
       fields.id().value.set('3');
       enter('Дон');
