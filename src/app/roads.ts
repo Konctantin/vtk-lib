@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { map, timer } from 'rxjs';
+import { form, FormField, validateAsync } from '@angular/forms/signals';
 import { vtk, vtkMaxLength, vtkRequired } from './schema/vtk-schema';
 import { Catalog, CatalogConfig } from './catalog/catalog';
 import { BaseCatalogEditComponent, VtkCatalogEditComponent } from './catalog/edit';
@@ -26,15 +28,45 @@ export type Road = vtk.infer<typeof roadSchema>;
 })
 export class VtkRoadEditComponent extends BaseCatalogEditComponent<Road> {}
 
+function normalizeName(name: string) {
+  return name.trim().toLocaleLowerCase('ru-RU');
+}
+
 export const ROAD_CATALOG_CONFIG: CatalogConfig<Road> = {
   title: 'Дороги',
   apiEndpoint: 'api/catalogs/road',
   schema: roadSchema,
   create: () => ({ id: '', name: '' }),
   editComponent: VtkRoadEditComponent,
-  onApplyValidators: (form) => {
+  onApplyValidators: (form, catalog, original) => {
     vtkMaxLength(form.id, 10);
     vtkRequired(form.name);
+    validateAsync(form.name, {
+      params: ({ value }) => normalizeName(value()),
+      factory: (params) =>
+        rxResource({
+          params,
+          // Имитация ответа API. При смене значения rxResource отменяет предыдущую проверку.
+          stream: ({ params: name }) =>
+            timer(500).pipe(
+              map(() => {
+                const rows = catalog.data.value();
+                if (!rows) throw new Error('Справочник ещё не загружен');
+                return rows.some(
+                  (row) => row.id !== original?.id && normalizeName(row.name) === name,
+                );
+              }),
+            ),
+        }),
+      onSuccess: (taken) =>
+        taken
+          ? { kind: 'duplicateName', message: 'Дорога с таким наименованием уже существует' }
+          : null,
+      onError: () => ({
+        kind: 'nameCheck',
+        message: 'Не удалось проверить уникальность наименования',
+      }),
+    });
   },
   localSeed: [
     { id: 'М-1', name: 'Беларусь' },

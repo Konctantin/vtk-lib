@@ -17,7 +17,7 @@ export interface CatalogConfig<T extends CatalogItem> {
   editComponent: Type<unknown>;
   listComponent?: Type<unknown>;
   selectComponent?: Type<unknown>;
-  onApplyValidators?: SchemaFn<T>;
+  onApplyValidators?: (form: Parameters<SchemaFn<T>>[0], catalog: Catalog<T>, original?: T) => void;
   localSeed?: readonly T[];
 }
 

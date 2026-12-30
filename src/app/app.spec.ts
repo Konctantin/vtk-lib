@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { vtk } from './schema/vtk-schema';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 
@@ -38,6 +39,47 @@ describe('Справочники', () => {
     await TestBed.inject(ApplicationRef).whenStable();
     expect(catalog.data.error()).toBeTruthy();
     expect(catalog.rows()).toEqual([]);
+  });
+
+  it('проверяет название через 500 мс и исключает исходную дорогу', async () => {
+    const row = { id: '1', name: 'Дон' };
+    const rows = [row, { id: '2', name: 'Урал' }];
+    const catalog = { config: ROAD_CATALOG_CONFIG, busy: () => false, data: { value: () => rows } };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: DIALOG_DATA, useValue: { catalog, row } },
+        { provide: DialogRef, useValue: {} },
+      ],
+    });
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(VtkRoadEditComponent);
+      const fields = fixture.componentInstance.form;
+      fixture.detectChanges();
+      const enter = (name: string) => {
+        fields.name().value.set(name);
+        fixture.detectChanges();
+        TestBed.tick();
+      };
+      enter('  УРАЛ ');
+      await vi.advanceTimersByTimeAsync(499);
+      expect(fields.name().pending()).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(fields.name().errors()[0]?.kind).toBe('duplicateName');
+      fields.id().value.set('3');
+      enter('Дон');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(fields.name().valid()).toBe(true);
+      enter('Урал');
+      await vi.advanceTimersByTimeAsync(300);
+      enter('Волга');
+      await vi.advanceTimersByTimeAsync(200);
+      expect(fields.name().pending()).toBe(true);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fields.name().valid()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('передаёт maxLength из схемы vtk в поле редактора', () => {
