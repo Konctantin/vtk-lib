@@ -19,34 +19,33 @@ import { DEFAULT_STORAGE_MASK, formatDateMask, maskDigits, parseDateMask } from 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <vtk-field [control]="this">
-      <div class="input-group">
-        <input
-          #control
-          class="form-control"
-          [id]="id"
-          [value]="raw()"
-          inputmode="numeric"
-          [placeholder]="displayMask()"
-          (input)="enter(control)"
-          (blur)="touch.emit()"
-          [disabled]="disabled()"
-          [readOnly]="readonly()"
-          [required]="required()"
-          [class.is-invalid]="!!error()"
-          [attr.aria-invalid]="!!error()"
-          [attr.aria-describedby]="describedBy()"
-        />
-        <button
-          type="button"
-          class="btn btn-outline-dark"
-          aria-haspopup="dialog"
-          [disabled]="disabled() || readonly()"
-          [attr.aria-label]="'Открыть календарь, ' + label()"
-          (click)="open()"
-        >
-          Календарь
-        </button>
-      </div>
+      <input
+        #control
+        class="form-control"
+        [id]="id"
+        [value]="raw()"
+        inputmode="numeric"
+        [placeholder]="displayMask()"
+        (input)="enter(control)"
+        (blur)="touch.emit()"
+        [disabled]="disabled()"
+        [readOnly]="readonly()"
+        [required]="required()"
+        [class.is-invalid]="!!error()"
+        [attr.aria-invalid]="!!error()"
+        [attr.aria-describedby]="describedBy()"
+      />
+      <button
+        type="button"
+        class="btn btn-outline-dark"
+        aria-haspopup="dialog"
+        [disabled]="disabled() || readonly()"
+        [attr.aria-label]="'Открыть календарь, ' + label()"
+        (click)="open()"
+      >
+        <i class="bi bi-calendar3 d-sm-none" aria-hidden="true"></i>
+        <span class="d-none d-sm-inline">Календарь</span>
+      </button>
     </vtk-field>
   `,
 })

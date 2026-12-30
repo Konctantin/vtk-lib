@@ -1,4 +1,4 @@
-export { BaseControl } from './base-control';
+export { BaseControl, type ControlSize } from './base-control';
 export { VtkInputComponent } from './input';
 export { VtkSelectComponent, type CatalogSelection } from './select';
 export { VtkNumericComponent } from './numeric';

@@ -27,6 +27,12 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/bootstrap-icons/font",
+                "ignore": ["*.scss", "*.json", "*.min.css", "*.ts"],
+                "output": "bootstrap-icons"
               }
             ],
             "styles": [

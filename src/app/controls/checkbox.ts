@@ -10,7 +10,7 @@ import { BaseControl, VtkFieldComponent } from './base-control';
       <input
         #control
         type="checkbox"
-        class="form-check-input"
+        class="form-check-input mt-0 flex-shrink-0"
         [id]="id"
         [checked]="value()"
         (change)="value.set(control.checked)"

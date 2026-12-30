@@ -6,17 +6,42 @@
   <div class="row g-4">
     <div class="col-lg-8">
       <section class="card card-body p-4">
-        <h2 class="h5 mb-4">Пример формы</h2>
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-2">
+          <h2 class="h5 mb-0">Пример формы</h2>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Размер полей">
+            @for (option of sizes; track option) {
+              <button
+                type="button"
+                class="btn btn-outline-dark"
+                style="transition: none"
+                [class.active]="option === size()"
+                [attr.aria-pressed]="option === size()"
+                (click)="size.set(option)"
+              >
+                {{ option }}
+              </button>
+            }
+          </div>
+        </div>
         <div class="row g-4">
           <div class="col-md-6">
-            <vtk-input label="Название" [formField]="fields.name" />
+            <vtk-input
+              [size]="size()"
+              label="Название"
+              icon="bi-pencil"
+              labelClass="fw-semibold"
+              iconClass="text-primary"
+              [formField]="fields.name"
+            />
             <small class="form-text"
               >Обязательное поле, до {{ fields.name().maxLength?.() }} символов</small
             >
           </div>
           <div class="col-md-6">
             <vtk-numeric
+              [size]="size()"
               label="Сумма"
+              icon="bi-cash"
               [decimals]="2"
               [minValue]="-10"
               [formField]="fields.amount"
@@ -24,11 +49,18 @@
             <small class="form-text">От −10 до 100, два знака после запятой</small>
           </div>
           <div class="col-md-6">
-            <vtk-select label="Тип" [items]="options" [formField]="fields.type" />
+            <vtk-select
+              [size]="size()"
+              label="Тип"
+              icon="bi-list-ul"
+              [items]="options"
+              [formField]="fields.type"
+            />
             <small class="form-text">Один вариант из списка</small>
           </div>
           <div class="col-md-6">
             <vtk-select
+              [size]="size()"
               label="Категории"
               [items]="categories"
               selectMode="dialog"
@@ -38,11 +70,12 @@
             <small class="form-text">Несколько вариантов в диалоге</small>
           </div>
           <div class="col-md-6">
-            <vtk-date label="Дата" [formField]="fields.date" />
+            <vtk-date [size]="size()" label="Дата" icon="bi-clock" [formField]="fields.date" />
             <small class="form-text">Без часового пояса</small>
           </div>
           <div class="col-md-6">
             <vtk-date
+              [size]="size()"
               label="Местное время"
               displayMask="dd.MM.yyyy HH:mm:ss"
               [useTimezone]="true"
@@ -50,7 +83,13 @@
             />
             <small class="form-text">Сохраняется в UTC</small>
           </div>
-          <vtk-checkbox class="col-12" label="Подтверждаю" [formField]="fields.confirmed" />
+          <vtk-checkbox
+            [size]="size()"
+            class="col-12"
+            label="Подтверждаю"
+            icon="bi-shield-check"
+            [formField]="fields.confirmed"
+          />
         </div>
         <div class="d-flex flex-wrap gap-2 border-top pt-3 mt-4">
           <button type="button" class="btn btn-primary" (click)="fields().markAsTouched()">

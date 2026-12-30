@@ -11,12 +11,18 @@ import {
 } from '@angular/core';
 import { FormValueControl, ValidationError } from '@angular/forms/signals';
 
+export type ControlSize = 'sm' | 'md' | 'lg';
+
 let nextId = 0;
 
 @Directive({ host: { class: 'd-block' } })
 export abstract class BaseControl<T> implements FormValueControl<T> {
   abstract readonly value: ModelSignal<T>;
   readonly label = input.required<string>();
+  readonly size = input<ControlSize>('sm');
+  readonly labelClass = input('');
+  readonly icon = input('');
+  readonly iconClass = input('');
   readonly disabled = input(false);
   readonly readonly = input(false);
   readonly required = input(false);
@@ -55,12 +61,29 @@ export abstract class BaseControl<T> implements FormValueControl<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let field = control();
-    <div [class.form-check]="checkbox()">
-      <ng-content select="input[type=checkbox]" />
-      <label [for]="field.id" [class]="checkbox() ? 'form-check-label' : 'form-label d-block'">{{
-        field.label()
-      }}</label>
-      <ng-content />
+    <div [class.small]="field.size() === 'sm'" [class.fs-5]="field.size() === 'lg'">
+      @if (!checkbox()) {
+        <label class="form-label d-block" [for]="field.id" [class]="field.labelClass()">{{
+          field.label()
+        }}</label>
+      }
+      <div
+        [class]="checkbox() ? 'd-flex align-items-center gap-2' : 'input-group'"
+        [class.input-group-sm]="!checkbox() && field.size() === 'sm'"
+        [class.input-group-lg]="!checkbox() && field.size() === 'lg'"
+      >
+        @if (field.icon(); as icon) {
+          <span [class.input-group-text]="!checkbox()" aria-hidden="true">
+            <i class="bi" [class]="icon + ' ' + field.iconClass()"></i>
+          </span>
+        }
+        <ng-content />
+        @if (checkbox()) {
+          <label class="form-check-label" [for]="field.id" [class]="field.labelClass()">{{
+            field.label()
+          }}</label>
+        }
+      </div>
     </div>
     <div role="status" [id]="field.statusId">
       @if (field.pending() && !field.error()) {

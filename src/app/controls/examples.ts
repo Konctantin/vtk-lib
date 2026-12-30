@@ -2,6 +2,7 @@ import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { form, FormField, max, maxLength, required } from '@angular/forms/signals';
 import {
+  type ControlSize,
   VtkCheckboxComponent,
   VtkInputComponent,
   VtkNumericComponent,
@@ -23,6 +24,8 @@ import {
   templateUrl: './examples.html',
 })
 export class ControlsExample {
+  readonly sizes = ['sm', 'md', 'lg'] as const;
+  readonly size = signal<ControlSize>('sm');
   readonly options = [
     { id: 1, name: 'Первый' },
     { id: 2, name: 'Второй' },

@@ -16,6 +16,20 @@ describe('Поля ввода', () => {
     };
     return { component, root, enter, fixture };
   }
+  it('применяет размер, класс подписи и необязательную иконку', () => {
+    const { root, fixture, component } = setup();
+    const field = root.querySelector('vtk-input')!;
+    expect(field.querySelector('.input-group-sm')).toBeTruthy();
+    expect(field.querySelector('label.fw-semibold')).toBeTruthy();
+    expect(field.querySelector('.input-group-text .bi-pencil.text-primary')).toBeTruthy();
+    expect(root.querySelector('vtk-select[selectMode="dialog"] .input-group-text')).toBeNull();
+    component.size.set('md');
+    fixture.detectChanges();
+    expect(field.querySelector('.input-group-sm, .input-group-lg')).toBeNull();
+    component.size.set('lg');
+    fixture.detectChanges();
+    expect(field.querySelector('.input-group-lg')).toBeTruthy();
+  });
   it('выводит ошибку при вводе и связывает её с полем', () => {
     const { enter, root } = setup();
     enter('vtk-input', 'Название');
