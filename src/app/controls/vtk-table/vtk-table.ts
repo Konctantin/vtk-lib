@@ -56,8 +56,16 @@ export class VtkTableComponent<T extends object> {
   readonly maxHeight = input('50dvh');
   readonly selectionMode = input<'none' | 'single' | 'multiple'>('multiple');
   readonly selected = model<T[]>([]);
+  readonly maxSelected = input<number>(Infinity);
+  protected readonly full = computed(
+    () => this.multi() && this.selected().length >= this.maxSelected(),
+  );
+  protected blocked(row: T) {
+    return this.full() && !this.chosen(row);
+  }
   readonly activate = output<T>();
   readonly actionField = input<string>();
+  readonly compactSearch = input(false);
   readonly filterText = signal('');
   private readonly definitions = contentChildren(COLUMN);
   protected readonly layout = computed(() => {
@@ -134,11 +142,17 @@ export class VtkTableComponent<T extends object> {
     const ids = new Set(rows.map((row) => this.track(0, row)));
     this.selected.update((current) =>
       checked
-        ? [...current, ...rows.filter((row) => !this.chosen(row))]
+        ? [
+            ...current,
+            ...rows
+              .filter((row) => !this.chosen(row))
+              .slice(0, Math.max(0, this.maxSelected() - current.length)),
+          ]
         : current.filter((row) => !ids.has(this.track(0, row))),
     );
   }
   protected choose(row: T) {
+    if (this.blocked(row)) return;
     if (this.multi()) {
       const key = this.track(0, row);
       this.selected.update((items) =>

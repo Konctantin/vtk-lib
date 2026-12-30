@@ -52,6 +52,7 @@
             <vtk-select
               [size]="size()"
               label="Тип"
+              displayField="{id} - {name}"
               icon="bi-list-ul"
               [items]="options"
               [formField]="fields.type"
@@ -62,12 +63,16 @@
             <vtk-select
               [size]="size()"
               label="Категории"
+              tagField="name"
+              tagTooltip="{id} - {name}"
+              [multiline]="true"
+              [maxItems]="2"
               [items]="categories"
               selectMode="dialog"
               [multiply]="true"
               [formField]="fields.categories"
             />
-            <small class="form-text">Несколько вариантов в диалоге</small>
+            <small class="form-text">Можно выбрать до двух категорий</small>
           </div>
           <div class="col-md-6">
             <vtk-date [size]="size()" label="Дата" icon="bi-clock" [formField]="fields.date" />
@@ -82,6 +87,17 @@
               [formField]="fields.time"
             />
             <small class="form-text">Сохраняется в UTC</small>
+          </div>
+          <div class="col-12">
+            <vtk-select
+              label="Описание"
+              [size]="size()"
+              [items]="options"
+              inputMode="text"
+              [multiline]="true"
+              [formField]="fields.description"
+            />
+            <small class="form-text">Выберите вариант или введите свой текст</small>
           </div>
           <vtk-checkbox
             [size]="size()"
@@ -119,4 +135,5 @@
       </section>
     </div>
   </div>
+  <vtk-select-examples [size]="size()" />
 </main>

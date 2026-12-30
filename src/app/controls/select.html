@@ -1,0 +1,218 @@
+<vtk-field [control]="this">
+  <div
+    class="form-control d-flex align-items-center gap-1"
+    [class.is-invalid]="!!error()"
+    [class.bg-body-secondary]="locked()"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+  >
+    @if (allowText() && !multiply()) {
+      @if (multiline()) {
+        <textarea
+          #control
+          rows="1"
+          cdkTextareaAutosize
+          class="flex-grow-1 border-0 bg-transparent text-body overflow-hidden"
+          style="min-width: 0; padding: 0"
+          [id]="id"
+          [disabled]="disabled()"
+          [readOnly]="readonly()"
+          [required]="required()"
+          [attr.aria-describedby]="describedBy()"
+          [attr.aria-invalid]="!!error()"
+          placeholder="Введите текст"
+          [value]="editText()"
+          (input)="edit(control.value)"
+          (blur)="touch.emit()"
+        ></textarea>
+      } @else {
+        <input
+          #control
+          class="flex-grow-1 border-0 bg-transparent text-body overflow-hidden"
+          style="min-width: 0; padding: 0"
+          [id]="id"
+          [disabled]="disabled()"
+          [readOnly]="readonly()"
+          [required]="required()"
+          [attr.aria-describedby]="describedBy()"
+          [attr.aria-invalid]="!!error()"
+          placeholder="Введите текст"
+          [value]="editText()"
+          (input)="edit(control.value)"
+          (blur)="touch.emit()"
+        />
+      }
+      <button
+        type="button"
+        class="btn btn-sm text-body p-0"
+        style="min-width: 24px; min-height: 24px"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="opened()"
+        [disabled]="locked()"
+        [attr.aria-label]="'Выбрать: ' + label()"
+        (click)="open()"
+      >
+        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+      </button>
+    } @else {
+      @if (multiply() && (tags().length || allowText())) {
+        <div
+          class="d-flex gap-1 flex-grow-1 align-items-center"
+          [class.overflow-auto]="!multiline()"
+          style="min-width: 0; padding: 0"
+          [class.flex-wrap]="multiline()"
+        >
+          @for (tag of tags(); track tag.key) {
+            <vtk-select-tag
+              [text]="tag.text"
+              [multiline]="multiline()"
+              [icon]="tag.icon"
+              [tooltip]="tag.tooltip"
+              [disabled]="locked()"
+              (remove)="removeTag(tag.key)"
+            />
+          }
+          @if (allowText()) {
+            <input
+              #tagInput
+              #control
+              [id]="id"
+              class="border-0 p-0 bg-transparent text-body"
+              style="flex: 1 0 8rem; min-width: 0; max-width: 100%"
+              [disabled]="disabled()"
+              [readOnly]="readonly() || tags().length >= limit()"
+              [placeholder]="tags().length >= limit() ? 'Лимит достигнут' : 'Тег + Enter'"
+              [attr.aria-describedby]="describedBy()"
+              [attr.aria-invalid]="!!error()"
+              (keydown.enter)="addTag($event, tagInput)"
+              (blur)="touch.emit()"
+            />
+          }
+        </div>
+      }
+      <button
+        type="button"
+        #control
+        [id]="allowText() ? id + '-open' : id"
+        [disabled]="locked()"
+        class="btn text-body border-0 p-0 d-flex align-items-center gap-1 text-start"
+        style="min-width: 24px; min-height: 24px; font: inherit"
+        [class.flex-grow-1]="!multiply() || (!tags().length && !allowText())"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="opened()"
+        [attr.aria-label]="label() + ', ' + caption()"
+        [attr.aria-invalid]="!!error()"
+        [attr.aria-describedby]="describedBy()"
+        (click)="open()"
+        (blur)="touch.emit()"
+      >
+        @if (!multiply() || (!tags().length && !allowText())) {
+          <span
+            class="flex-grow-1"
+            [class.text-truncate]="!multiline()"
+            [class.text-break]="multiline()"
+            [style.white-space]="multiline() ? 'pre-wrap' : null"
+            >{{ caption() }}</span
+          >
+        }
+        <i class="bi bi-chevron-down mx-auto" aria-hidden="true"></i>
+      </button>
+    }
+    @if (showClear() && keys().length && !locked()) {
+      <button
+        type="button"
+        class="btn btn-sm text-body p-0"
+        style="min-width: 24px; min-height: 24px"
+        [attr.aria-label]="'Очистить: ' + label()"
+        (click)="clear()"
+      >
+        <i class="bi bi-x-circle" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+</vtk-field>
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="opened() && dropdown()"
+  [cdkConnectedOverlayHasBackdrop]="true"
+  cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayViewportMargin]="8"
+  (backdropClick)="close()"
+  (detach)="close()"
+>
+  <div
+    role="dialog"
+    [attr.aria-label]="label()"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    style="width: min(26rem, 94vw)"
+  >
+    <ng-container [ngTemplateOutlet]="picker" />
+  </div>
+</ng-template>
+<ng-template #picker>
+  <section class="card shadow overflow-auto" style="max-height: 90dvh">
+    @if (!dropdown()) {
+      <h2 class="card-header h5 p-3">{{ label() }}</h2>
+    }
+    <div class="card-body" [class.p-0]="dropdown()">
+      @if (multiply() && maxItems() !== undefined) {
+        <p role="status" class="small mb-2" [class.visually-hidden]="dropdown()">
+          Выбрано {{ draft().length }} из {{ limit() }}
+        </p>
+      }
+      @if (catalog()?.config.selectComponent; as custom) {
+        <ng-container *ngComponentOutlet="custom; inputs: { selection: selection() }" />
+      } @else if (catalog()?.data.error()) {
+        <div role="alert" class="alert alert-danger">
+          Не удалось загрузить данные.
+          <button type="button" class="btn btn-link" (click)="catalog()?.reload()">
+            Повторить
+          </button>
+        </div>
+      } @else if (catalog()?.data.isLoading()) {
+        <p role="status">Загрузка…</p>
+      } @else {
+        <vtk-table
+          [label]="label()"
+          [data]="options()"
+          [compactSearch]="dropdown()"
+          [maxSelected]="tableLimit()"
+          valueField="id"
+          actionField="name"
+          [selectionMode]="multiply() ? 'multiple' : 'single'"
+          maxHeight="38dvh"
+          [selected]="selectedRows()"
+          (selectedChange)="updateSelection($event)"
+        >
+          @if (valueField() !== displayField()) {
+            <vtk-table-column fieldName="id" header="Код" width="minmax(74px,1fr)" />
+          }
+          <vtk-table-column fieldName="name" header="Наименование" width="minmax(140px,3fr)" />
+        </vtk-table>
+      }
+    </div>
+    @if (!dropdown()) {
+      <footer class="card-footer d-flex flex-wrap gap-2 p-2">
+        @if (showClear()) {
+          <button type="button" class="btn btn-outline-dark me-auto" (click)="commit([])">
+            Очистить
+          </button>
+        }
+        <button type="button" class="btn btn-outline-dark" (click)="close()">Отмена</button>
+        @if (multiply()) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="draft().length > limit()"
+            (click)="commit(draft())"
+          >
+            Выбрать ({{ draft().length }})
+          </button>
+        }
+      </footer>
+    }
+  </section>
+</ng-template>

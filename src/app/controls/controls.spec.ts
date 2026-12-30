@@ -1,3 +1,4 @@
+import { VtkSelectComponent } from './select';
 import { TestBed } from '@angular/core/testing';
 import { formatDateMask, parseDateMask, DEFAULT_STORAGE_MASK } from './date-mask';
 import { ControlsExample } from './examples';
@@ -110,6 +111,125 @@ describe('Поля ввода', () => {
     expect(day?.toISOString()).toBe('2026-12-29T21:30:00.000Z');
     expect(formatDateMask(day!, 'dd/MM/yyyy HH:mm', true)).toBe('29/12/2026 21:30');
   });
+  it('форматирует теги, удаляет один элемент и очищает остальные', () => {
+    const { fixture, component, root } = setup();
+    const tag = root.querySelector('vtk-select-tag')!;
+    expect(tag.textContent).toContain('Транспорт');
+    const remove = tag.querySelector('button')!;
+    expect(remove.getAttribute('aria-description')).toBe('1 - Транспорт');
+    remove.click();
+    fixture.detectChanges();
+    expect(component.data().categories).toEqual([2]);
+    root.querySelector<HTMLButtonElement>('[aria-label="Очистить: Категории"]')!.click();
+    fixture.detectChanges();
+    expect(component.data().categories).toEqual([]);
+    expect(root.querySelector('vtk-select[label="Категории"] vtk-select-tag')).toBeNull();
+  });
+
+  it('сохраняет свободный текст и заменяет его ключом при выборе', () => {
+    const { fixture, component, root } = setup();
+    const editor = root.querySelector('textarea')!;
+    editor.value = 'Своя строка\nПродолжение';
+    editor.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.data().description).toBe(editor.value);
+    component.fields.description().value.set(2);
+    fixture.detectChanges();
+    expect(editor.value).toBe('Второй');
+  });
+
+  it('учитывает шаблоны, скрытие очистки и лимит при выборе', () => {
+    const fixture = TestBed.createComponent(VtkSelectComponent);
+    const rows = [
+      { id: 1, name: 'Дон' },
+      { id: 2, name: 'Нева' },
+    ];
+    for (const [name, value] of Object.entries({
+      label: 'Реки',
+      items: rows,
+      tagField: '{id} - {name}',
+      tagTooltip: 'name',
+      multiply: true,
+      maxItems: 1,
+      showClear: false,
+    })) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+    const select = fixture.componentInstance;
+    select.toggle(rows[0]);
+    select.toggle(rows[1]);
+    select.commit(select.draft());
+    fixture.detectChanges();
+    expect(select.value()).toEqual([1]);
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('vtk-select-tag')?.textContent).toContain('1 - Дон');
+    expect(root.querySelector('[aria-label^="Очистить"]')).toBeNull();
+  });
+
+  it('показывает иконки из данных и сохраняет выбранные числовые ключи строкой', () => {
+    const fixture = TestBed.createComponent(VtkSelectComponent);
+    const rows = [
+      { id: 1, name: 'Дон', icon: 'bi-car-front' },
+      { id: 2, name: 'Нева', icon: 'bi-water' },
+    ];
+    for (const [field, value] of Object.entries({
+      label: 'Маршрут',
+      items: rows,
+      storageMode: 'string',
+      separator: ';',
+      multiply: true,
+      value: '1;2',
+      tagIconField: 'icon',
+      inputMode: 'list',
+    })) {
+      fixture.componentRef.setInput(field, value);
+    }
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('input')).toBeNull();
+    expect(root.querySelector('.bi-water')).toBeTruthy();
+    root.querySelector<HTMLButtonElement>('vtk-select-tag button')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.value()).toBe('2');
+    root.querySelector<HTMLButtonElement>('[aria-label="Очистить: Маршрут"]')!.click();
+    expect(fixture.componentInstance.value()).toBe('');
+  });
+
+  it('добавляет свои теги и сохраняет разделитель внутри значения', () => {
+    const { fixture, root } = setup();
+    const input = root.querySelector<HTMLInputElement>('input[placeholder="Тег + Enter"]')!;
+    input.value = 'А|Б';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    const tags = input.parentElement!.querySelectorAll('vtk-select-tag');
+    expect(tags).toHaveLength(3);
+    expect(tags[2].textContent).toContain('А|Б');
+  });
+
+  it('сразу применяет выбор в списке и ожидает подтверждения в диалоге', () => {
+    const fixture = TestBed.createComponent(VtkSelectComponent);
+    const rows = [
+      { id: 1, name: 'Волга' },
+      { id: 2, name: 'Дон' },
+    ];
+    fixture.componentRef.setInput('label', 'Реки');
+    fixture.componentRef.setInput('items', rows);
+    fixture.componentRef.setInput('multiply', true);
+    fixture.detectChanges();
+    const select = fixture.componentInstance;
+    select.toggle(rows[0]);
+    expect(select.value()).toEqual([1]);
+    select.toggle(rows[1]);
+    expect(select.value()).toEqual([1, 2]);
+    fixture.componentRef.setInput('selectMode', 'dialog');
+    fixture.detectChanges();
+    select.toggle(rows[0]);
+    expect(select.value()).toEqual([1, 2]);
+    select.commit(select.draft());
+    expect(select.value()).toEqual([2]);
+  });
+
   it('находит подпись по значению в обычном списке', () => {
     const { component, fixture, root } = setup();
     component.fields.type().value.set(2);

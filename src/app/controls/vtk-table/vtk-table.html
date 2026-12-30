@@ -1,14 +1,15 @@
-<div class="d-flex gap-2 mb-2">
+<div class="d-flex gap-2" [class.mb-2]="!compactSearch()">
   <input
     type="search"
     class="form-control"
+    [class.form-control-sm]="compactSearch()"
     aria-label="Поиск по всем колонкам"
-    placeholder="Поиск по всем колонкам"
+    [placeholder]="compactSearch() ? 'Поиск…' : 'Поиск по всем колонкам'"
     #search
     [value]="filterText()"
     (input)="filter(search.value)"
   />
-  @if (multi()) {
+  @if (multi() && !compactSearch()) {
     <button
       type="button"
       class="btn btn-outline-dark text-nowrap"
@@ -44,10 +45,10 @@
                 type="checkbox"
                 aria-label="Выбрать все найденные записи"
                 class="form-check-input m-0"
-                [disabled]="!processedData().length"
+                [disabled]="!processedData().length || (full() && !count())"
                 [checked]="count() > 0 && count() === processedData().length"
                 [indeterminate]="count() > 0 && count() < processedData().length"
-                (change)="toggleAll(all.checked)"
+                (change)="toggleAll(all.checked && !full())"
               />
             </div>
           }
@@ -125,6 +126,7 @@
             [attr.aria-label]="'Выбрать строку ' + (i + 1)"
             class="form-check-input m-0"
             [checked]="chosen(row)"
+            [disabled]="blocked(row)"
             (click)="$event.stopPropagation()"
             (change)="choose(row)"
           />
@@ -148,6 +150,8 @@
             <button
               type="button"
               class="btn btn-link w-100 text-start text-truncate px-0"
+              [class.text-primary-emphasis]="chosen(row)"
+              [disabled]="blocked(row)"
               [attr.aria-pressed]="selectionMode() === 'none' ? null : chosen(row)"
               [title]="value ?? ''"
             >

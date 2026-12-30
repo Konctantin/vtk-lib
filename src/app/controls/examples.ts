@@ -1,3 +1,4 @@
+import { SelectExamples } from './select-examples';
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { form, FormField, max, maxLength, required } from '@angular/forms/signals';
@@ -13,6 +14,7 @@ import {
 @Component({
   imports: [
     JsonPipe,
+    SelectExamples,
     FormField,
     VtkCheckboxComponent,
     VtkInputComponent,
@@ -39,6 +41,7 @@ export class ControlsExample {
     name: string;
     categories: number[];
     type: number | null;
+    description: string | number | null;
     amount: number | null;
     date: string | null;
     time: string | null;
@@ -46,7 +49,8 @@ export class ControlsExample {
   }>({
     name: '',
     type: null,
-    categories: [],
+    categories: [1, 2],
+    description: null,
     amount: null,
     date: '2026-12-30T14:05:09',
     time: null,

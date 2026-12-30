@@ -1,0 +1,109 @@
+<div class="row g-4 mt-0">
+  <div class="col-lg-8">
+    <section class="card card-body gap-4 p-4">
+      <h2 class="h5 mb-0">Варианты выбора</h2>
+      <div>
+        <vtk-select
+          label="Виды транспорта"
+          [size]="size()"
+          [items]="services"
+          [formField]="fields.routes"
+          [multiply]="true"
+          [multiline]="true"
+          inputMode="list"
+          storageMode="string"
+          separator=";"
+          tagIconField="icon"
+          tagTooltip="{id} — {name}"
+        />
+        <div class="form-text">
+          Иконки из записей. Коды сохраняются строкой через точку с запятой.
+        </div>
+      </div>
+      <div>
+        <vtk-select
+          label="Станции маршрута"
+          [size]="size()"
+          [items]="stations"
+          [formField]="fields.stations"
+          selectMode="dialog"
+          [multiply]="true"
+          [maxItems]="8"
+          [multiline]="true"
+          tagField="name"
+          tagIconField="icon"
+          displayField="{name} · {region} округ"
+          storageMode="array"
+        />
+        <div class="form-text">
+          До 8 из 5 000 станций. Поиск по коду, названию или округу. Значение хранится массивом.
+        </div>
+      </div>
+      <div>
+        <vtk-select
+          label="Конечная станция"
+          [size]="size()"
+          [items]="stations"
+          [formField]="fields.destination"
+          inputMode="list"
+          [multiline]="true"
+          displayField="{name}, {region} округ — пассажирский терминал дальнего следования"
+        />
+        <div class="form-text">Только выбор из списка. Длинная подпись переносится целиком.</div>
+      </div>
+      <div>
+        <vtk-select
+          label="Транспорт и свои метки"
+          [size]="size()"
+          [items]="services"
+          [formField]="fields.notes"
+          [multiply]="true"
+          inputMode="text"
+          [multiline]="true"
+          tagIconField="icon"
+          storageMode="string"
+          separator="|"
+        />
+        <div class="form-text">
+          Введите свою метку и нажмите Enter или выберите транспорт из списка.
+        </div>
+      </div>
+      <div>
+        <vtk-select
+          label="Комментарий к маршруту"
+          [size]="size()"
+          [items]="services"
+          [formField]="fields.comment"
+          inputMode="text"
+          [multiline]="true"
+        />
+        <div class="form-text">Введите несколько строк. Высота поля подстроится под текст.</div>
+      </div>
+      <div>
+        <vtk-select
+          label="Основной транспорт"
+          [size]="size()"
+          [items]="services"
+          [formField]="fields.service"
+          inputMode="list"
+          [showClear]="false"
+          selectMode="dialog"
+        />
+        <div class="form-text">Одиночный выбор без кнопки очистки.</div>
+      </div>
+      <button
+        type="button"
+        class="btn btn-outline-dark align-self-start"
+        (click)="fields().reset(initial)"
+      >
+        Сбросить примеры
+      </button>
+    </section>
+  </div>
+  <div class="col-lg-4">
+    <section class="card card-body p-4 bg-body-tertiary">
+      <h2 class="h5">Значения vtk-select</h2>
+      <pre class="text-break mb-0" style="white-space: pre-wrap">{{ data() | json }}</pre>
+    </section>
+  </div>
+</div>
