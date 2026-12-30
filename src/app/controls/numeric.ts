@@ -12,6 +12,7 @@ import { BaseControl, VtkFieldComponent } from './base-control';
         #control
         class="form-control"
         [id]="id"
+        [attr.aria-label]="accessibleName() || null"
         [value]="raw()"
         [attr.inputmode]="decimals() === 0 ? 'numeric' : 'decimal'"
         (input)="enter(control)"

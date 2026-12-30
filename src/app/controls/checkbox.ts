@@ -12,6 +12,7 @@ import { BaseControl, VtkFieldComponent } from './base-control';
         type="checkbox"
         class="form-check-input mt-0 flex-shrink-0"
         [id]="id"
+        [attr.aria-label]="accessibleName() || null"
         [checked]="value()"
         (change)="value.set(control.checked)"
         (blur)="touch.emit()"

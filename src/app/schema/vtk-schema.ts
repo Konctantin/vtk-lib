@@ -25,6 +25,10 @@ import {
 export namespace vtk {
   export type infer<T> = Infer<T>;
 
+  export interface RowSchema<T> extends Schema<T> {
+    readonly shape: { [K in keyof T]: { readonly _type: T[K] } };
+  }
+
   export interface Schema<T> {
     parse(input: unknown): T;
     parseChecked(input: unknown): T;
@@ -268,6 +272,14 @@ class ArraySchema<S extends BaseSchema<any>> extends BaseSchema<S['_type'][]> {
  * Фабрика для быстрого создания экземпляров схем.
  */
 export const vtk = {
+  fieldType(field: unknown) {
+    if (field instanceof NumberSchema) return 'number';
+    if (field instanceof BooleanSchema) return 'boolean';
+    if (field instanceof DateSchema) return 'date';
+    if (field instanceof ArraySchema) return 'array';
+    if (field instanceof ObjectSchema) return 'object';
+    return 'string';
+  },
   /** Создать строковую схему, так же можно указать максимальную длину строки */
   string: (maxLength = -1) => new StringSchema(maxLength),
   /** Создать числовую схему */

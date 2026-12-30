@@ -67,12 +67,12 @@ describe('Справочники', () => {
       fixture.detectChanges();
       const root: HTMLElement = fixture.nativeElement;
       const name = root.querySelectorAll('input')[1];
-      const status = root.querySelectorAll('[role="status"]')[1];
+      const status = name.closest('vtk-field')!.querySelector('[role="status"]')!;
       expect(status.textContent).toContain('Идёт проверка…');
       expect(name.getAttribute('aria-describedby')).toBe(status.id);
       await vi.advanceTimersByTimeAsync(1);
       fixture.detectChanges();
-      expect(status.textContent?.trim()).toBe('');
+      expect(name.closest('vtk-field')!.querySelector('[role="status"]')).toBeNull();
       expect(name.getAttribute('aria-describedby')).not.toBe(status.id);
       expect(fields.name().errors()[0]?.kind).toBe('duplicateName');
       fields.id().value.set('3');

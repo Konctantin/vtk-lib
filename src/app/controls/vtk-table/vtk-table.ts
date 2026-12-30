@@ -1,5 +1,12 @@
+import { applyEach, form, SchemaPath, PathKind, SchemaPathRules } from '@angular/forms/signals';
+import { vtk } from '../../schema/vtk-schema';
 import {
   afterNextRender,
+  afterRenderEffect,
+  viewChildren,
+  booleanAttribute,
+  Injector,
+  untracked,
   DestroyRef,
   inject,
   ChangeDetectionStrategy,
@@ -17,13 +24,15 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { CdkDrag, CdkDragEnd } from '@angular/cdk/drag-drop';
 import {
-  CdkFixedSizeVirtualScroll,
+  VIRTUAL_SCROLL_STRATEGY,
   CdkVirtualForOf,
   CdkVirtualScrollViewport,
 } from '@angular/cdk/scrolling';
+import { RowScroll } from './row-scroll';
 import { FilterHighlightPipe } from '../filter-highlight.pipe';
 import {
   COLUMN,
+  VtkCell,
   layoutColumns,
   VtkTableColumn,
   VtkTableColumnComponent,
@@ -36,12 +45,14 @@ const collator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' })
 
 @Component({
   selector: 'vtk-table',
+  viewProviders: [
+    { provide: VIRTUAL_SCROLL_STRATEGY, useFactory: () => inject(VtkTableComponent).scroll },
+  ],
   templateUrl: './vtk-table.html',
   styleUrl: './vtk-table.scss',
   imports: [
     NgTemplateOutlet,
     CdkDrag,
-    CdkFixedSizeVirtualScroll,
     CdkVirtualForOf,
     CdkVirtualScrollViewport,
     FilterHighlightPipe,
@@ -49,7 +60,35 @@ const collator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' })
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VtkTableComponent<T extends object> {
-  readonly data = input.required<readonly T[]>();
+  readonly data = model.required<readonly T[]>();
+  readonly schema = input<vtk.RowSchema<NoInfer<T>>>();
+  readonly borderlessEditors = input(false, { transform: booleanAttribute });
+  readonly rowHeight = input<number>();
+  private readonly injector = inject(Injector);
+  readonly rowForm = computed(() => {
+    const schema = this.schema();
+    if (!schema) return undefined;
+    return untracked(() =>
+      form(
+        this.data,
+        (path) => {
+          applyEach(path, (item) =>
+            schema.apply(item as SchemaPath<T, SchemaPathRules.Supported, PathKind.Item>),
+          );
+        },
+        { injector: this.injector },
+      ),
+    );
+  });
+  // Sorting and filtering never change the index of a field in the source form.
+  private readonly indices = computed(() => new Map(this.data().map((row, index) => [row, index])));
+  protected context(row: T, editor = false) {
+    if (!editor) return { $implicit: row };
+    const fields = this.rowForm();
+    if (!fields) throw new Error('Для vtkCell укажите [schema] у vtk-table');
+    const index = this.indices().get(row)!;
+    return { $implicit: fields[index], item: row, index };
+  }
   readonly columns = input<readonly VtkTableColumn[]>([]);
   readonly valueField = input('id');
   readonly label = input('Таблица');
@@ -70,10 +109,36 @@ export class VtkTableComponent<T extends object> {
   private readonly definitions = contentChildren(COLUMN);
   protected readonly layout = computed(() => {
     const nodes = this.definitions().map((d) => d.definition());
-    return layoutColumns(nodes.length ? nodes : this.columns());
+    const schema = this.schema();
+    const columns = this.columns();
+    const fallback = columns.length
+      ? columns
+      : Object.keys(schema?.shape ?? {}).map((fieldName) => ({ fieldName, header: fieldName }));
+    const layout = layoutColumns(nodes.length ? nodes : fallback);
+    for (const col of layout.columns) {
+      const field = schema?.shape[col.fieldName as keyof T];
+      if (col.editor && !field)
+        throw new Error('Поле отсутствует в схеме vtk-table: ' + col.fieldName);
+    }
+    return layout;
   });
   protected readonly multi = computed(() => this.selectionMode() === 'multiple');
-  protected readonly rowHeight = 48;
+  protected readonly autoRows = computed(
+    () => this.rowHeight() == null && this.layout().columns.some((c) => c.editor),
+  );
+  protected readonly itemSize = computed(() =>
+    Math.max(1, this.rowHeight() ?? (this.autoRows() ? 40 : 48)),
+  );
+  private readonly bodyRows = viewChildren<ElementRef<HTMLElement>>('bodyRow');
+  protected readonly fieldTypes = computed(() => {
+    const schema = this.schema();
+    return new Map(
+      this.layout().columns.map((col) => [
+        col.fieldName,
+        vtk.fieldType(schema?.shape[col.fieldName as keyof T]),
+      ]),
+    );
+  });
   protected readonly sort = signal<TableSortState>({ columnName: '', direction: null });
   protected readonly query = computed(() => this.filterText().trim().toLowerCase());
   protected readonly viewport = viewChild(CdkVirtualScrollViewport);
@@ -90,6 +155,12 @@ export class VtkTableComponent<T extends object> {
   protected cell(row: T, field: string): unknown {
     return row[field as keyof T];
   }
+  protected display(row: T, field: string): unknown {
+    const value = this.cell(row, field);
+    if (this.fieldTypes().get(field) === 'boolean' && typeof value === 'boolean')
+      return value ? 'Да' : 'Нет';
+    return value;
+  }
   readonly track = (_: number, row: T) => this.cell(row, this.valueField()) ?? row;
   readonly processedData = computed(() => {
     const query = this.query(),
@@ -98,17 +169,20 @@ export class VtkTableComponent<T extends object> {
     const rows = query
       ? this.data().filter((row) =>
           columns.some((c) =>
-            String(this.cell(row, c.fieldName) ?? '')
+            String(this.display(row, c.fieldName) ?? '')
               .toLowerCase()
               .includes(query),
           ),
         )
       : this.data();
     if (!direction) return rows;
+    const numeric = this.fieldTypes().get(columnName) === 'number';
     return [...rows].sort((a, b) => {
       const left = this.cell(a, columnName),
         right = this.cell(b, columnName);
       if (left == null || right == null) return Number(left == null) - Number(right == null);
+      if (numeric && typeof left === 'number' && typeof right === 'number')
+        return (left - right) * (direction === 'asc' ? 1 : -1);
       return collator.compare(String(left), String(right)) * (direction === 'asc' ? 1 : -1);
     });
   });
@@ -120,8 +194,12 @@ export class VtkTableComponent<T extends object> {
   protected readonly count = computed(() =>
     this.multi() ? this.processedData().reduce((n, r) => n + Number(this.chosen(r)), 0) : 0,
   );
+  private readonly rowKeys = computed(() =>
+    this.autoRows() ? this.processedData().map((row, i) => this.track(i, row)) : null,
+  );
+  readonly scroll = new RowScroll(this.itemSize, this.rowKeys);
   protected readonly height = computed(
-    () => 'min(' + this.processedData().length * this.rowHeight + 'px,' + this.maxHeight() + ')',
+    () => 'min(' + this.scroll.offset(this.processedData().length) + 'px,' + this.maxHeight() + ')',
   );
 
   protected filter(text: string) {
@@ -169,8 +247,7 @@ export class VtkTableComponent<T extends object> {
     if (index >= 0) this.move(index, true);
   }
   protected navigate(event: KeyboardEvent) {
-    if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement)
-      return;
+    if (event.target !== event.currentTarget) return;
     const index = this.focused();
     if (index < 0) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -189,12 +266,27 @@ export class VtkTableComponent<T extends object> {
     const viewport = this.viewport();
     if (!viewport) return;
     const offset = viewport.measureScrollOffset();
-    const top = index * this.rowHeight;
+    const top = this.scroll.offset(index);
+    const bottom = this.scroll.offset(index + 1);
     if (jump || top < offset) viewport.scrollToIndex(index);
-    else if (top + this.rowHeight > offset + viewport.getViewportSize())
-      viewport.scrollToOffset(top + this.rowHeight - viewport.getViewportSize());
+    else if (bottom > offset + viewport.getViewportSize())
+      viewport.scrollToOffset(bottom - viewport.getViewportSize());
   }
   constructor() {
+    afterRenderEffect(() => this.scroll.onDataLengthChanged());
+    afterRenderEffect((cleanup) => {
+      if (!this.autoRows() || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver((entries) => {
+        this.scroll.measure(
+          entries.map((entry) => ({
+            index: Number(entry.target.getAttribute('data-row-index')),
+            height: entry.borderBoxSize[0].blockSize,
+          })),
+        );
+      });
+      for (const row of this.bodyRows()) observer.observe(row.nativeElement, { box: 'border-box' });
+      cleanup(() => observer.disconnect());
+    });
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
       const viewport = this.viewport();
@@ -224,6 +316,7 @@ export class VtkTableComponent<T extends object> {
 }
 
 export const VTK_TABLE = [
+  VtkCell,
   VtkTableComponent,
   VtkTableColumnComponent,
   VtkTableColumnGroupComponent,

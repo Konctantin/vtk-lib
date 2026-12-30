@@ -4,21 +4,30 @@ import {
   computed,
   Directive,
   ElementRef,
+  inject,
+  InjectionToken,
   input,
   ModelSignal,
   output,
+  Signal,
   viewChild,
 } from '@angular/core';
 import { FormValueControl, ValidationError } from '@angular/forms/signals';
 
 export type ControlSize = 'sm' | 'md' | 'lg';
+export const FIELD_LABEL = new InjectionToken<Signal<string>>('vtk-field label');
 
 let nextId = 0;
 
 @Directive({ host: { class: 'd-block' } })
 export abstract class BaseControl<T> implements FormValueControl<T> {
   abstract readonly value: ModelSignal<T>;
-  readonly label = input.required<string>();
+  readonly label = input('');
+  readonly ariaLabel = input('');
+  private readonly defaultLabel = inject(FIELD_LABEL, { optional: true });
+  protected readonly accessibleName = computed(
+    () => this.ariaLabel().trim() || this.label().trim() || this.defaultLabel?.() || '',
+  );
   readonly size = input<ControlSize>('sm');
   readonly labelClass = input('');
   readonly icon = input('');
@@ -61,10 +70,11 @@ export abstract class BaseControl<T> implements FormValueControl<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let field = control();
+    @let label = field.label().trim();
     <div [class.small]="field.size() === 'sm'" [class.fs-5]="field.size() === 'lg'">
-      @if (!checkbox()) {
+      @if (label && !checkbox()) {
         <label class="form-label d-block" [for]="field.id" [class]="field.labelClass()">{{
-          field.label()
+          label
         }}</label>
       }
       <div
@@ -78,24 +88,21 @@ export abstract class BaseControl<T> implements FormValueControl<T> {
           </span>
         }
         <ng-content />
-        @if (checkbox()) {
+        @if (label && checkbox()) {
           <label class="form-check-label" [for]="field.id" [class]="field.labelClass()">{{
-            field.label()
+            label
           }}</label>
         }
       </div>
     </div>
-    <div role="status" [id]="field.statusId">
-      @if (field.pending() && !field.error()) {
-        <div class="form-text d-flex align-items-center gap-2">
-          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-          Идёт проверка…
-        </div>
-      }
-    </div>
-    @if (field.error()) {
+    @if (field.error(); as error) {
       <div role="alert" class="invalid-feedback d-block" [id]="field.errorId">
-        {{ field.error() }}
+        {{ error }}
+      </div>
+    } @else if (field.pending()) {
+      <div role="status" [id]="field.statusId" class="form-text d-flex align-items-center gap-2">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        Идёт проверка…
       </div>
     }
   `,

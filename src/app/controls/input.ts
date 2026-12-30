@@ -11,6 +11,7 @@ import { BaseControl, VtkFieldComponent } from './base-control';
         #control
         class="form-control"
         [id]="id"
+        [attr.aria-label]="accessibleName() || null"
         [value]="value()"
         [attr.maxlength]="maxLength() ?? null"
         (input)="enter(control)"

@@ -68,7 +68,7 @@
                 direction ? (direction === 'asc' ? 'ascending' : 'descending') : null
               "
             >
-              @if (col && !col.template) {
+              @if (col && (!col.template || col.editor)) {
                 <button
                   type="button"
                   class="btn btn-sm w-100 text-truncate text-start py-2 pe-3 fw-semibold"
@@ -101,7 +101,6 @@
   </div>
   <cdk-virtual-scroll-viewport
     #body
-    [itemSize]="rowHeight"
     [style.height]="height()"
     role="rowgroup"
     [attr.tabindex]="processedData().length ? 0 : null"
@@ -114,7 +113,10 @@
       class="tracks border-bottom"
       role="row"
       [attr.aria-rowindex]="i + layout().levels.length + 1"
-      [style.height.px]="rowHeight"
+      #bodyRow
+      [attr.data-row-index]="i"
+      [style.min-height.px]="itemSize()"
+      [style.height.px]="autoRows() ? null : itemSize()"
       [class.bg-primary-subtle]="chosen(row)"
       [class.focused]="focused() === i"
       (click)="focused.set(i); choose(row)"
@@ -133,17 +135,24 @@
         </div>
       }
       @for (col of layout().columns; track col.fieldName) {
-        @let value = cell(row, col.fieldName);
+        @let value = display(row, col.fieldName);
         <div
           role="cell"
           class="d-flex align-items-center overflow-hidden px-2 border-end"
-          [style.text-align]="col.align ?? 'left'"
+          [class.py-1]="autoRows() && col.editor"
+          [style.text-align]="
+            col.align ?? (fieldTypes().get(col.fieldName) === 'number' ? 'right' : 'left')
+          "
         >
           @if (col.template) {
-            <div class="w-100" (click)="$event.stopPropagation()">
+            <div
+              class="w-100"
+              [class.vtk-borderless-editors]="borderlessEditors()"
+              (click)="$event.stopPropagation()"
+            >
               <ng-container
                 [ngTemplateOutlet]="col.template"
-                [ngTemplateOutletContext]="{ $implicit: row }"
+                [ngTemplateOutletContext]="context(row, col.editor)"
               />
             </div>
           } @else if (actionField() === col.fieldName) {

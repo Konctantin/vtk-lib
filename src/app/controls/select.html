@@ -15,6 +15,7 @@
           class="flex-grow-1 border-0 bg-transparent text-body overflow-hidden"
           style="min-width: 0; padding: 0"
           [id]="id"
+          [attr.aria-label]="accessibleName() || null"
           [disabled]="disabled()"
           [readOnly]="readonly()"
           [required]="required()"
@@ -31,6 +32,7 @@
           class="flex-grow-1 border-0 bg-transparent text-body overflow-hidden"
           style="min-width: 0; padding: 0"
           [id]="id"
+          [attr.aria-label]="accessibleName() || null"
           [disabled]="disabled()"
           [readOnly]="readonly()"
           [required]="required()"
@@ -49,7 +51,7 @@
         aria-haspopup="dialog"
         [attr.aria-expanded]="opened()"
         [disabled]="locked()"
-        [attr.aria-label]="'Выбрать: ' + label()"
+        [attr.aria-label]="'Выбрать: ' + accessibleName()"
         (click)="open()"
       >
         <i class="bi bi-chevron-down" aria-hidden="true"></i>
@@ -77,6 +79,7 @@
               #tagInput
               #control
               [id]="id"
+              [attr.aria-label]="accessibleName() || null"
               class="border-0 p-0 bg-transparent text-body"
               style="flex: 1 0 8rem; min-width: 0; max-width: 100%"
               [disabled]="disabled()"
@@ -100,7 +103,7 @@
         [class.flex-grow-1]="!multiply() || (!tags().length && !allowText())"
         aria-haspopup="dialog"
         [attr.aria-expanded]="opened()"
-        [attr.aria-label]="label() + ', ' + caption()"
+        [attr.aria-label]="accessibleName() + ', ' + caption()"
         [attr.aria-invalid]="!!error()"
         [attr.aria-describedby]="describedBy()"
         (click)="open()"
@@ -123,7 +126,7 @@
         type="button"
         class="btn btn-sm text-body p-0"
         style="min-width: 24px; min-height: 24px"
-        [attr.aria-label]="'Очистить: ' + label()"
+        [attr.aria-label]="'Очистить: ' + accessibleName()"
         (click)="clear()"
       >
         <i class="bi bi-x-circle" aria-hidden="true"></i>
@@ -144,7 +147,7 @@
 >
   <div
     role="dialog"
-    [attr.aria-label]="label()"
+    [attr.aria-label]="accessibleName()"
     cdkTrapFocus
     [cdkTrapFocusAutoCapture]="true"
     style="width: min(26rem, 94vw)"
@@ -155,7 +158,7 @@
 <ng-template #picker>
   <section class="card shadow overflow-auto" style="max-height: 90dvh">
     @if (!dropdown()) {
-      <h2 class="card-header h5 p-3">{{ label() }}</h2>
+      <h2 class="card-header h5 p-3">{{ accessibleName() }}</h2>
     }
     <div class="card-body" [class.p-0]="dropdown()">
       @if (multiply() && maxItems() !== undefined) {
@@ -176,7 +179,7 @@
         <p role="status">Загрузка…</p>
       } @else {
         <vtk-table
-          [label]="label()"
+          [label]="accessibleName()"
           [data]="options()"
           [compactSearch]="dropdown()"
           [maxSelected]="tableLimit()"

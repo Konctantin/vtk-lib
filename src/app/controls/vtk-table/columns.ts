@@ -1,16 +1,37 @@
+import type { FieldTree } from '@angular/forms/signals';
 import {
   booleanAttribute,
   computed,
   contentChild,
   contentChildren,
   Directive,
+  inject,
   InjectionToken,
   input,
   Signal,
   TemplateRef,
 } from '@angular/core';
+import { FIELD_LABEL } from '../base-control';
+
+interface CellContext<T extends object> {
+  $implicit: FieldTree<T, number>;
+  item: T;
+  index: number;
+}
+
+@Directive({ selector: 'ng-template[vtkCell][vtkCellOf]' })
+export class VtkCell<T extends object> {
+  readonly vtkCellOf = input.required<{ data: Signal<readonly T[]> }>();
+  static ngTemplateContextGuard<T extends object>(
+    _directive: VtkCell<T>,
+    _context: unknown,
+  ): _context is CellContext<T> {
+    return true;
+  }
+}
 
 export interface VtkTableColumn {
+  editor?: boolean;
   fieldName: string;
   header: string;
   width?: string | number;
@@ -24,7 +45,10 @@ export const COLUMN = new InjectionToken<{ definition: Signal<ColumnNode> }>('vt
 
 @Directive({
   selector: 'vtk-table-column',
-  providers: [{ provide: COLUMN, useExisting: VtkTableColumnComponent }],
+  providers: [
+    { provide: COLUMN, useExisting: VtkTableColumnComponent },
+    { provide: FIELD_LABEL, useFactory: () => inject(VtkTableColumnComponent).header },
+  ],
 })
 export class VtkTableColumnComponent {
   readonly fieldName = input.required<string>();
@@ -32,6 +56,7 @@ export class VtkTableColumnComponent {
   readonly width = input<string | number>();
   readonly align = input<VtkTableColumn['align']>('left');
   readonly wordWrap = input(false, { transform: booleanAttribute });
+  private readonly editor = contentChild(VtkCell);
   private readonly template = contentChild(TemplateRef);
   readonly definition = computed<VtkTableColumn>(() => ({
     fieldName: this.fieldName(),
@@ -40,6 +65,7 @@ export class VtkTableColumnComponent {
     align: this.align(),
     wordWrap: this.wordWrap(),
     template: this.template(),
+    editor: !!this.editor(),
   }));
 }
 

@@ -276,7 +276,7 @@ export class VtkSelectComponent<T extends CatalogItem> extends BaseControl<Selec
       this.ref = this.dialog.open(PickerDialog, {
         data: this.picker(),
         viewContainerRef: this.container,
-        ariaLabel: this.label(),
+        ariaLabel: this.accessibleName(),
         width: '36rem',
         maxWidth: '95vw',
       });

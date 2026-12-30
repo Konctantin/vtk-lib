@@ -23,6 +23,7 @@ import { DEFAULT_STORAGE_MASK, formatDateMask, maskDigits, parseDateMask } from 
         #control
         class="form-control"
         [id]="id"
+        [attr.aria-label]="accessibleName() || null"
         [value]="raw()"
         inputmode="numeric"
         [placeholder]="displayMask()"
@@ -40,7 +41,7 @@ import { DEFAULT_STORAGE_MASK, formatDateMask, maskDigits, parseDateMask } from 
         class="btn btn-outline-dark"
         aria-haspopup="dialog"
         [disabled]="disabled() || readonly()"
-        [attr.aria-label]="'Открыть календарь, ' + label()"
+        [attr.aria-label]="'Открыть календарь, ' + accessibleName()"
         (click)="open()"
       >
         <i class="bi bi-calendar3 d-sm-none" aria-hidden="true"></i>
@@ -101,7 +102,7 @@ export class VtkDateComponent extends BaseControl<string | null> {
       data: this.date(),
       width: '23rem',
       maxWidth: '96vw',
-      ariaLabel: this.label(),
+      ariaLabel: this.accessibleName(),
       autoFocus: 'button[tabindex="0"]',
     });
     const unregister = this.destroyRef.onDestroy(() => ref.close());

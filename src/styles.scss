@@ -43,3 +43,11 @@
     color: var(--bs-danger-text-emphasis) !important;
   }
 }
+
+// Editors are projected into vtk-field, outside the table's encapsulated styles.
+.vtk-borderless-editors
+  vtk-field
+  .input-group:not(:focus-within)
+  > :is(.form-control, .input-group-text, .btn):not(.is-invalid) {
+  border-color: transparent;
+}

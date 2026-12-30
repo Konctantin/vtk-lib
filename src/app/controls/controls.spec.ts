@@ -1,3 +1,4 @@
+import { VtkInputComponent } from './input';
 import { VtkSelectComponent } from './select';
 import { TestBed } from '@angular/core/testing';
 import { formatDateMask, parseDateMask, DEFAULT_STORAGE_MASK } from './date-mask';
@@ -17,6 +18,25 @@ describe('Поля ввода', () => {
     };
     return { component, root, enter, fixture };
   }
+  it('создаёт подпись и статус только при наличии содержимого', () => {
+    const fixture = TestBed.createComponent(VtkInputComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('label', '   ');
+    fixture.componentRef.setInput('ariaLabel', 'Название');
+    fixture.detectChanges();
+    expect(root.querySelector('label, [role=status], [role=alert]')).toBeNull();
+    expect(root.querySelector('input')?.getAttribute('aria-label')).toBe('Название');
+    fixture.componentRef.setInput('label', 'Название');
+    fixture.componentRef.setInput('pending', true);
+    fixture.detectChanges();
+    expect(root.querySelector('label')?.textContent).toContain('Название');
+    expect(root.querySelector('[role=status]')?.textContent).toContain('Идёт проверка');
+    fixture.componentRef.setInput('pending', false);
+    fixture.componentRef.setInput('label', '');
+    fixture.detectChanges();
+    expect(root.querySelector('label, [role=status], [role=alert]')).toBeNull();
+  });
+
   it('применяет размер, класс подписи и необязательную иконку', () => {
     const { root, fixture, component } = setup();
     const field = root.querySelector('vtk-input')!;
