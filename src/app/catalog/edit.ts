@@ -7,16 +7,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { z } from 'zod';
-import {
-  SchemaPath,
-  form,
-  MAX,
-  MAX_NUMBER,
-  metadata,
-  MAX_LENGTH,
-  validateStandardSchema,
-} from '@angular/forms/signals';
+import { SchemaPath, form } from '@angular/forms/signals';
 import { Catalog, CatalogItem } from './catalog';
 
 export interface EditData<T extends CatalogItem> {
@@ -31,27 +22,7 @@ export abstract class BaseCatalogEditComponent<T extends CatalogItem> {
   readonly config = this.data.catalog.config;
   readonly error = signal('');
   readonly form = form(signal<T>(this.data.row ?? this.config.create()), (path) => {
-    validateStandardSchema(path as SchemaPath<T> & typeof path, this.config.schema);
-    // Standard Schema validates values but does not expose field limits to FormField.
-    const schema = this.config.schema;
-    if (schema instanceof z.ZodObject) {
-      for (const [key, definition] of Object.entries(schema.shape)) {
-        let field = definition;
-        while (field instanceof z.ZodNullable || field instanceof z.ZodOptional)
-          field = field.unwrap();
-        const child = path[key as keyof typeof path];
-        if (field instanceof z.ZodString && field.maxLength !== null) {
-          const limit = field.maxLength;
-          metadata(child as SchemaPath<string>, MAX_LENGTH, () => limit);
-        }
-        if (field instanceof z.ZodNumber && field.maxValue !== null) {
-          const limit = field.maxValue;
-          const numeric = child as SchemaPath<number>;
-          metadata(numeric, MAX_NUMBER, () => limit);
-          metadata(numeric, MAX, () => MAX_NUMBER);
-        }
-      }
-    }
+    this.config.schema.apply(path as SchemaPath<T> & typeof path);
     this.config.onApplyValidators?.(path);
   });
 

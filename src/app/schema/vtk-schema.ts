@@ -1,4 +1,4 @@
-﻿import {
+import {
   applyEach,
   createMetadataKey,
   disabled,
@@ -18,13 +18,18 @@
   validate,
 } from '@angular/forms/signals';
 
-
 /**
  * Публичное API библиотеки валидации.
  */
 /* eslint-disable @typescript-eslint/no-namespace */
 export namespace vtk {
   export type infer<T> = Infer<T>;
+
+  export interface Schema<T> {
+    parse(input: unknown): T;
+    parseChecked(input: unknown): T;
+    apply: BaseSchema<T>['apply'];
+  }
 }
 
 /** Вспомогательный тип для извлечения типа данных из схемы */
@@ -57,7 +62,9 @@ type VagonValidator = {
 };
 
 /** Описание структуры валидатора, хранящегося внутри схемы */
-type Validator = (BaseValidator | NumberValidator | DateValidator | PatternValidator | VagonValidator) & {
+type Validator = (
+  BaseValidator | NumberValidator | DateValidator | PatternValidator | VagonValidator
+) & {
   message?: string;
 };
 
@@ -80,9 +87,9 @@ abstract class BaseSchema<T> {
     return this;
   }
   /** Добавляет проверку на обязательное наличие значения (non-empty) */
-  required(message?: string): this {
+  required(message?: string): this & { readonly _type: NonNullable<T> } {
     this.validators.unshift({ kind: 'required', message });
-    return this;
+    return this as this & { readonly _type: NonNullable<T> };
   }
 
   /** Отключает взаимодействие */
@@ -104,6 +111,13 @@ abstract class BaseSchema<T> {
 
 /** Схема для строковых данных */
 class StringSchema extends BaseSchema<string | null> {
+  private trimWhitespace = false;
+
+  trim(): this {
+    this.trimWhitespace = true;
+    return this;
+  }
+
   /**
    *
    * @param maximumLength
@@ -133,9 +147,10 @@ class StringSchema extends BaseSchema<string | null> {
     this.validators.push({ kind: 'pattern', value, message });
     return this;
   }
-  parse(input: any): string | null {
+  parse(input: unknown): string | null {
     const val = input ?? this.defaultValue;
-    return val;
+    if (val !== null && typeof val !== 'string') throw new TypeError('Ожидалась строка');
+    return this.trimWhitespace && val !== null ? val.trim() : val;
   }
 }
 
@@ -207,6 +222,11 @@ class ObjectSchema<T extends Record<string, BaseSchema<any>>> extends BaseSchema
     super();
   }
 
+  /** Проверка внешних данных без изменения поведения parse() при создании формы. */
+  parseChecked(input: unknown): Simplify<{ [K in keyof T]: T[K]['_type'] }> {
+    return checkedValue(this, input) as Simplify<{ [K in keyof T]: T[K]['_type'] }>;
+  }
+
   /** Рекурсивно прогоняет parse() для каждого ключа объекта */
   parse(input: any): Simplify<{ [K in keyof T]: T[K]['_type'] }> {
     const result: any = {};
@@ -240,7 +260,7 @@ class ArraySchema<S extends BaseSchema<any>> extends BaseSchema<S['_type'][]> {
   parse(input: any): S['_type'][] {
     const list = input ?? this.defaultValue;
     if (!list || !Array.isArray(list)) return [];
-    return list.map(item => this.itemSchema.parse(item));
+    return list.map((item) => this.itemSchema.parse(item));
   }
 }
 
@@ -305,7 +325,7 @@ export function isEmpty(value: unknown): boolean {
   if (typeof value === 'number') {
     return isNaN(value);
   }
-  return value === '' || value === false || value == null;
+  return (typeof value === 'string' && !value.trim()) || value === false || value == null;
 }
 
 /**
@@ -322,9 +342,11 @@ export function vtkRequired<TValue, TPathKind extends PathKind = PathKind.Root>(
     when?: NoInfer<LogicFn<TValue, boolean, TPathKind>>;
   },
 ): void {
-  const REQUIRED_MEMO = metadata(path, createMetadataKey<boolean>(), ctx => (config?.when ? config.when(ctx) : true));
+  const REQUIRED_MEMO = metadata(path, createMetadataKey<boolean>(), (ctx) =>
+    config?.when ? config.when(ctx) : true,
+  );
   metadata(path, REQUIRED, ({ state }) => state.metadata(REQUIRED_MEMO)!()!);
-  validate(path, ctx => {
+  validate(path, (ctx) => {
     if (ctx.state.metadata(REQUIRED_MEMO)!() && isEmpty(ctx.value())) {
       if (config?.error) {
         return {
@@ -355,7 +377,7 @@ export function vtkMinLength<TValue, TPathKind extends PathKind = PathKind.Root>
   value: number,
   config?: BaseValidatorConfig<TValue, TPathKind>,
 ): void {
-  const MIN_LENGTH_MEMO = metadata(path, createMetadataKey<number | undefined>(), ctx => {
+  const MIN_LENGTH_MEMO = metadata(path, createMetadataKey<number | undefined>(), (ctx) => {
     if (config?.when && !config.when(ctx)) {
       return undefined;
     }
@@ -363,7 +385,7 @@ export function vtkMinLength<TValue, TPathKind extends PathKind = PathKind.Root>
   });
 
   metadata(path, MIN_LENGTH, ({ state }) => state.metadata(MIN_LENGTH_MEMO)!());
-  validate(path, ctx => {
+  validate(path, (ctx) => {
     const val = ctx.value() ?? '';
     if (!ctx.value()) {
       return undefined;
@@ -402,7 +424,7 @@ export function vtkMaxLength<TValue, TPathKind extends PathKind = PathKind.Root>
   value: number,
   config?: BaseValidatorConfig<TValue, TPathKind>,
 ): void {
-  const MAX_LENGTH_MEMO = metadata(path, createMetadataKey<number | undefined>(), ctx => {
+  const MAX_LENGTH_MEMO = metadata(path, createMetadataKey<number | undefined>(), (ctx) => {
     if (config?.when && !config.when(ctx)) {
       return undefined;
     }
@@ -411,7 +433,7 @@ export function vtkMaxLength<TValue, TPathKind extends PathKind = PathKind.Root>
 
   metadata(path, MAX_LENGTH, ({ state }) => state.metadata(MAX_LENGTH_MEMO)!());
 
-  validate(path, ctx => {
+  validate(path, (ctx) => {
     const val = ctx.value() ?? '';
     if (!ctx.value()) {
       return undefined;
@@ -494,8 +516,56 @@ export function applyValidators<TValue, TPathKind extends PathKind, TSchema = an
   }
 
   if (schema instanceof ArraySchema) {
-    applyEach(path, itemPath => {
+    applyEach(path, (itemPath) => {
       applyValidators(itemPath as any, schema.itemSchema);
     });
   }
+}
+
+function checkedValue(schema: BaseSchema<unknown>, input: unknown): unknown {
+  if (schema instanceof ObjectSchema) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new TypeError('Ожидался объект');
+    }
+    return Object.fromEntries(
+      Object.keys(schema.shape).map((key) => [
+        key,
+        checkedValue(schema.shape[key], (input as Record<string, unknown>)[key]),
+      ]),
+    );
+  }
+
+  let value: unknown;
+  if (schema instanceof ArraySchema && input != null) {
+    if (!Array.isArray(input)) throw new TypeError('Ожидался массив');
+    value = input.map((item) => checkedValue(schema.itemSchema, item));
+  } else {
+    value = schema.parse(input);
+  }
+  if (value != null) {
+    if (schema instanceof NumberSchema && !Number.isFinite(value))
+      throw new TypeError('Ожидалось число');
+    if (schema instanceof BooleanSchema && typeof value !== 'boolean')
+      throw new TypeError('Ожидалось логическое значение');
+    if (
+      (schema instanceof DateSchema || schema instanceof VagonSchema) &&
+      typeof value !== 'string'
+    )
+      throw new TypeError('Ожидалась строка');
+  }
+  for (const rule of schema.validators) {
+    if (rule.kind === 'required' && isEmpty(value))
+      throw new Error(rule.message ?? 'Обязательно к заполнению');
+    if (value == null || value === '') continue;
+    const length = Array.isArray(value) ? value.length : String(value).length;
+    if (
+      (rule.kind === 'maxLength' && length > rule.value) ||
+      (rule.kind === 'minLength' && length < rule.value) ||
+      (rule.kind === 'max' && typeof value === 'number' && value > rule.value) ||
+      (rule.kind === 'min' && typeof value === 'number' && value < rule.value) ||
+      (rule.kind === 'pattern' && !new RegExp(rule.value).test(String(value)))
+    )
+      throw new Error(rule.message ?? 'Недопустимое значение');
+  }
+  return value;
 }

@@ -4,9 +4,9 @@
 
 ## Новый справочник
 
-1. Опишите объект через `z.object` и выведите тип через `z.infer<typeof schema>`. Нужны уникальный `id` типа `string | number` и строковый `name`. В примере код строковый, чтобы сохранить буквы и ведущие нули.
+1. Опишите объект через `vtk.object` и выведите тип через `vtk.infer<typeof schema>`. Для обоих полей укажите `.required()`. Ограничение длины задаётся через `vtk.string(30)` или `.maxLength(30)`. Нужны уникальный `id` типа `string | number` и строковый `name`. В примере код строковый, чтобы сохранить буквы и ведущие нули.
 2. Создайте компонент на основе `BaseCatalogEditComponent<T>`. Вставьте поля внутрь `<vtk-catalog-edit [editor]="this">`. К текстовым полям подключайте `vtk-input` с `[formField]="form.name"`. Импортируйте `FormField` из `@angular/forms/signals`.
-3. В `CatalogConfig<T>` укажите `title`, `apiEndpoint`, `schema`, фабрику новой записи `create` и `editComponent`. Схема применяется к загруженным данным, форме и сохраняемой записи. Для дополнительных правил Angular Signal Forms передайте `onApplyValidators`, например `path => maxLength(path.name, 100)`.
+3. В `CatalogConfig<T>` укажите `title`, `apiEndpoint`, `schema`, фабрику новой записи `create` и `editComponent`. Форма использует `schema.apply(path)`, загрузка и сохранение используют `schema.parseChecked(value)`. Для дополнительных правил Angular Signal Forms передайте `onApplyValidators`, например `path => maxLength(path.name, 100)`.
 4. Создайте один экземпляр `new Catalog(config)` в поле сервиса, создаваемого Angular. Передайте его в `<vtk-catalog-list [catalog]="catalogs.roads" />` и в `[items]` у `vtk-select`. Экземпляр разделяет данные между списком и полями выбора.
 
 ## Выбор

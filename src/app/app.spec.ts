@@ -1,3 +1,4 @@
+import { vtk } from './schema/vtk-schema';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 
 import { provideHttpClient } from '@angular/common/http';
@@ -17,8 +18,30 @@ describe('Справочники', () => {
     });
   });
 
-  it('передаёт max из схемы Zod в поле редактора', () => {
-    const schema = roadSchema.extend({ name: roadSchema.shape.name.max(12) });
+  it('нормализует строки и проверяет обязательные поля', () => {
+    expect(roadSchema.parseChecked({ id: ' 01 ', name: ' Дорога ' })).toEqual({
+      id: '01',
+      name: 'Дорога',
+    });
+    expect(() => roadSchema.parseChecked({ id: '01' })).toThrow('Укажите наименование');
+    expect(() => roadSchema.parseChecked({ id: '01', name: 42 })).toThrow();
+  });
+
+  it('отклоняет повреждённый ответ справочника', async () => {
+    const catalog = TestBed.runInInjectionContext(
+      () => new Catalog({ ...ROAD_CATALOG_CONFIG, localSeed: undefined }),
+    );
+    TestBed.tick();
+    TestBed.inject(HttpTestingController)
+      .expectOne(ROAD_CATALOG_CONFIG.apiEndpoint)
+      .flush([{ id: '1', name: null }]);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(catalog.data.error()).toBeTruthy();
+    expect(catalog.rows()).toEqual([]);
+  });
+
+  it('передаёт maxLength из схемы vtk в поле редактора', () => {
+    const schema = vtk.object({ ...roadSchema.shape, name: vtk.string(12).required() });
     const catalog = { config: { ...ROAD_CATALOG_CONFIG, schema }, busy: () => false };
     TestBed.configureTestingModule({
       providers: [

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, resource, signal, Type } from '@angular/core';
 import { SchemaFn } from '@angular/forms/signals';
 import { firstValueFrom, Subject } from 'rxjs';
-import { z } from 'zod';
+import type { vtk } from '../schema/vtk-schema';
 
 export interface CatalogItem {
   id: string | number;
@@ -12,7 +12,7 @@ export interface CatalogItem {
 export interface CatalogConfig<T extends CatalogItem> {
   title: string;
   apiEndpoint: string;
-  schema: z.ZodType<T>;
+  schema: vtk.Schema<T>;
   create: () => T;
   editComponent: Type<unknown>;
   listComponent?: Type<unknown>;
@@ -30,10 +30,10 @@ export class Catalog<T extends CatalogItem> {
   readonly data = resource({
     params: () => this.revision(),
     loader: async () => {
-      const { schema, apiEndpoint, localSeed } = this.config;
+      const { apiEndpoint, localSeed } = this.config;
       if (localSeed) return this.readLocal();
       const source: unknown = await firstValueFrom(this.http.get<unknown>(apiEndpoint));
-      return schema.array().parse(source);
+      return this.parseRows(source);
     },
   });
   readonly rows = computed(() => (this.data.hasValue() ? this.data.value() : []));
@@ -44,14 +44,19 @@ export class Catalog<T extends CatalogItem> {
     this.revision.update((n) => n + 1);
   }
 
+  private parseRows(source: unknown): T[] {
+    if (!Array.isArray(source)) throw new TypeError('Ожидался массив записей');
+    return source.map((row) => this.config.schema.parseChecked(row));
+  }
+
   private readLocal(): T[] {
-    const { apiEndpoint, schema, localSeed } = this.config;
+    const { apiEndpoint, localSeed } = this.config;
     const stored = localStorage.getItem(apiEndpoint);
-    return schema.array().parse(stored === null ? localSeed : JSON.parse(stored));
+    return this.parseRows(stored === null ? localSeed : JSON.parse(stored));
   }
 
   async save(value: T, original?: T) {
-    return this.write(this.config.schema.parse(value), original);
+    return this.write(this.config.schema.parseChecked(value), original);
   }
 
   async remove(original: T) {

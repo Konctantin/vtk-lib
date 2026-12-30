@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
-import { z } from 'zod';
+import { vtk } from './schema/vtk-schema';
 import { Catalog, CatalogConfig } from './catalog/catalog';
 import { BaseCatalogEditComponent, VtkCatalogEditComponent } from './catalog/edit';
 import { VtkInputComponent } from './controls/input';
 import { VtkCatalogListComponent } from './catalog/list';
 import { VtkSelectComponent } from './controls/select';
 
-export const roadSchema = z.object({
-  id: z.string().trim().min(1, 'Укажите код'),
-  name: z.string().trim().min(1, 'Укажите наименование'),
+export const roadSchema = vtk.object({
+  id: vtk.string().trim().required('Укажите код'),
+  name: vtk.string().trim().required('Укажите наименование'),
 });
-export type Road = z.infer<typeof roadSchema>;
+export type Road = vtk.infer<typeof roadSchema>;
 
 @Component({
   selector: 'vtk-road-edit',
