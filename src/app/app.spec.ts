@@ -61,6 +61,7 @@ describe('Справочники', () => {
         fixture.detectChanges();
         TestBed.tick();
       };
+      fields.id().value.set('2');
       enter('  УРАЛ ');
       await vi.advanceTimersByTimeAsync(499);
       expect(fields.name().pending()).toBe(true);

@@ -22,8 +22,9 @@ export abstract class BaseCatalogEditComponent<T extends CatalogItem> {
   readonly config = this.data.catalog.config;
   readonly error = signal('');
   readonly form = form(signal<T>(this.data.row ?? this.config.create()), (path) => {
-    this.config.schema.apply(path as SchemaPath<T> & typeof path);
-    this.config.onApplyValidators?.(path, this.data.catalog, this.data.row);
+    const root = path as SchemaPath<T> & typeof path;
+    this.config.schema.apply(root);
+    this.config.onApplyValidators?.(root);
   });
 
   async save(event: Event) {

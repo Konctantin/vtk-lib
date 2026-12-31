@@ -1,10 +1,11 @@
+import { DIALOG_DATA } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { map, timer } from 'rxjs';
-import { form, FormField, validateAsync } from '@angular/forms/signals';
+import { form, FormField, required, validateAsync } from '@angular/forms/signals';
 import { vtk, vtkMaxLength, vtkRequired } from './schema/vtk-schema';
 import { Catalog, CatalogConfig } from './catalog/catalog';
-import { BaseCatalogEditComponent, VtkCatalogEditComponent } from './catalog/edit';
+import { BaseCatalogEditComponent, EditData, VtkCatalogEditComponent } from './catalog/edit';
 import { VtkInputComponent } from './controls/input';
 import { VtkCatalogListComponent } from './catalog/list';
 import { VtkSelectComponent } from './controls/select';
@@ -38,11 +39,15 @@ export const ROAD_CATALOG_CONFIG: CatalogConfig<Road> = {
   schema: roadSchema,
   create: () => ({ id: '', name: '' }),
   editComponent: VtkRoadEditComponent,
-  onApplyValidators: (form, catalog, original) => {
+  onApplyValidators: (form) => {
+    const { catalog, row } = inject<EditData<Road>>(DIALOG_DATA);
+    // valueOf(form) отражает правки, а для исключения записи нужен код до редактирования.
+    const originalId = row?.id;
     vtkMaxLength(form.id, 10);
     vtkRequired(form.name);
+    required(form.id);
     validateAsync(form.name, {
-      params: ({ value }) => normalizeName(value()),
+      params: ({ valueOf }) => normalizeName(valueOf(form).name),
       factory: (params) =>
         rxResource({
           params,
@@ -53,7 +58,7 @@ export const ROAD_CATALOG_CONFIG: CatalogConfig<Road> = {
                 const rows = catalog.data.value();
                 if (!rows) throw new Error('Справочник ещё не загружен');
                 return rows.some(
-                  (row) => row.id !== original?.id && normalizeName(row.name) === name,
+                  (row) => row.id !== originalId && normalizeName(row.name) === name,
                 );
               }),
             ),

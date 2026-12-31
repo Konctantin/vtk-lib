@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, resource, signal, Type } from '@angular/core';
-import { SchemaFn } from '@angular/forms/signals';
+import type { SchemaPath, SchemaPathTree } from '@angular/forms/signals';
 import { firstValueFrom, Subject } from 'rxjs';
 import type { vtk } from '../schema/vtk-schema';
 
@@ -17,7 +17,7 @@ export interface CatalogConfig<T extends CatalogItem> {
   editComponent: Type<unknown>;
   listComponent?: Type<unknown>;
   selectComponent?: Type<unknown>;
-  onApplyValidators?: (form: Parameters<SchemaFn<T>>[0], catalog: Catalog<T>, original?: T) => void;
+  onApplyValidators?: (path: SchemaPath<T> & SchemaPathTree<T>) => void;
   localSeed?: readonly T[];
 }
 
